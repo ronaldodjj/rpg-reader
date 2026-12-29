@@ -126,6 +126,24 @@ const lector = {
   faces: humanFaces,
 };
 
+// Afila la espada con una piedra, sacando chispas.
+function sharpen({ px, rows, arm }, f, who) {
+  const { k, reach } = useSteps(f);
+  const hx = mix(29, 12, k), hy = mix(9, 18, k), angle = mix(Math.PI / 2, -.3, k);
+  rows(who.head, who.headTop || 0, who.headLeft || 0, 0);
+  caballero.sword(px, hx, hy, angle, 14);
+  if (k === 0) px(27, 24, '#3a2029', 6, 2);
+  arm(9, 15, mix(13, hx, reach), mix(15, hy, reach));
+  if (f < 11 || f > 29) return;
+  const stroke = (f - 11) % 6, d = 5 + Math.min(stroke, 4) * 1.8;
+  const sx = hx + Math.cos(angle) * d, sy = hy + Math.sin(angle) * d;
+  px(sx - 1, sy - 3, 'o', 5, 4); px(sx, sy - 2, '#4a5266', 3, 2);
+  arm(10, 13, sx, sy - 4);
+  if (stroke < 5) for (let i = 0; i < 5; i++) {
+    px(sx + 3 + (i * 7 + f * 3) % 6, sy - 3 + (i * 5 + f * 2) % 7, i % 2 ? '#ffd052' : '#fff3b0');
+  }
+}
+
 /* ---------- Caballero errante: armadura gastada, pergamino y espada ---------- */
 const caballero = {
   colors: {
@@ -216,23 +234,7 @@ const caballero = {
     px(27, 24, '#3a2029', 6, 2);
     if (t % 50 < 3) px(29, 14 + t % 50 * 3, '#ffffff', 2);
   },
-  // La afila con una piedra, sacando chispas
-  useItem({ px, rows, arm }, f) {
-    const { k, reach } = useSteps(f);
-    const hx = mix(29, 12, k), hy = mix(9, 18, k), angle = mix(Math.PI / 2, -.3, k);
-    rows(caballero.head, 0, 0, 0);
-    caballero.sword(px, hx, hy, angle, 14);
-    if (k === 0) px(27, 24, '#3a2029', 6, 2);
-    arm(9, 15, mix(13, hx, reach), mix(15, hy, reach));
-    if (f < 11 || f > 29) return;
-    const stroke = (f - 11) % 6, d = 5 + Math.min(stroke, 4) * 1.8;
-    const sx = hx + Math.cos(angle) * d, sy = hy + Math.sin(angle) * d;
-    px(sx - 1, sy - 3, 'o', 5, 4); px(sx, sy - 2, 'R', 3, 2);
-    arm(10, 13, sx, sy - 4);
-    if (stroke < 5) for (let i = 0; i < 5; i++) {
-      px(sx + 3 + (i * 7 + f * 3) % 6, sy - 3 + (i * 5 + f * 2) % 7, i % 2 ? '#ffd052' : '#fff3b0');
-    }
-  },
+  useItem(kit, f) { sharpen(kit, f, caballero); },
   // Sin cara a la vista, se expresa con el brillo de los ojos
   faces: {
     cerrados({ px }, dx, dy) { for (const x of [9, 12]) { px(x + dx, 7 + dy, 'k'); px(x + dx, 8 + dy, 'E'); } },
@@ -339,33 +341,22 @@ const mago = {
   faces: humanFaces,
 };
 
-/* ---------- Elfo: duende pelirrojo con gorro de rayas, hoja escrita y arpa ---------- */
-const HARP = [
-  '.oooo.....',
-  'ogGgooo...',
-  'oggoggGoo.',
-  'ogow.ooggo',
-  'ogow.w.ogo',
-  'ogow.w.ogo',
-  'ogow.w.ogo',
-  'oggow.wogo',
-  '.oggowogo.',
-  '..oggoggo.',
-  '...oggGo..',
-  '....ooo...',
-];
+/* ---------- Elfo (Brote): duende de verde con un brote en el gorro, capa de hojas y espada ---------- */
 const elfo = {
   colors: {
-    o: '#14161c', e: '#14161c', M: '#7a3a34',
-    h: '#cf5230', H: '#f08a50', s: '#fbe0cd', S: '#e0ab94', z: '#f2a8a0', v: '#7a4fc0', // pelo, piel, mejillas y ojos
-    x: '#d23a44', y: '#f2b63a', W: '#c9bfb4',                            // cuello, hebilla y borde del gorro
-    r: '#2fa055', R: '#1d6a42', l: '#74d078', n: '#5a4636', N: '#3d2f28', k: '#2a1f1c', // túnica y calzas
-    f: '#f2cc58', F: '#c8962e', i: '#6b3a1e',                             // hoja de otoño escrita
-    g: '#b8683a', G: '#e0a060', w: '#f0ead8',                             // arpa
+    o: '#10181a', e: '#10181a', M: '#7a3a34',
+    h: '#3f8f3a', H: '#86c850', s: '#fbe0cd', S: '#e0ab94', z: '#f2a8a0', v: '#7a4fc0', // pelo, piel, mejillas y ojos
+    r: '#2fa055', R: '#1d6a42', l: '#74d078', x: '#a4dc6a', q: '#c8ec8a', // túnica, cuello y hebilla
+    w: '#b4e48c', W: '#7fbe68', n: '#2a6a4c', N: '#1c4a38', k: '#143428', // rayas del gorro, calzas y botas
+    f: '#d8ec80', F: '#a0c450', i: '#35562c',                             // hoja escrita
+    b: '#c9d4da', B: '#7d8a99', t: '#6b4428', g: '#a8803a', y: '#d2a03c', // espada, como la del caballero
   },
-  headTop: -5, headLeft: -6, lift: 6, // el gorro cae por detrás, hasta media espalda
+  headTop: -8, headLeft: -6, lift: 9, // el gorro cae por detrás, hasta media espalda
   head: [
-    '.............ooooo....',
+    '...........ooo..ooo...',
+    '..........offFooFffo..',
+    '...........offFFffo...',
+    '.............oFFo.....',
     '..........ooowwrrroo..',
     '.......oolllwwrrrrrro.',
     '.....oowwllrwwrrrrrrro',
@@ -378,21 +369,21 @@ const elfo = {
     '.olwwoosoohhhhshhshhho',
     '.olrRo.osssohhsshsssho',
     'owwrRo..ossohsesssesso',
-    'olwwo....oohhsvsssvsso',
-    '.owwo....ohhszssSSszso',
-    'owwwwo....ohhssssssso.',
-    'owwwWo.....oossssSoo..',
+    'olwwo....oohssvsssvsso',
+    '.owwo.....osszssSSszso',
+    'owwwwo.....osssssssso.',
+    'owwwWo......osssSSoo..',
     '.owWo.................',
     '..oo..................',
   ],
   body: [
-    '..oRlxxohhhoxxoo......',
+    '..oRlxxoSSSoxxoo......',
     '..oRrlxxxoxxxrro......',
-    '.oRRrlrrrorrrrro......',
-    '.oRRrlrrrrrrrrro......',
-    '.oRRrrrrrrrrrrro......',
-    '.oRorrrrrrrrrrro......',
-    '.oRRonnnnyynnnno......',
+    '.oflofloforrrrro......',
+    '.oRfoRfoRforrrro......',
+    '.oflofloflorrrro......',
+    '.oRfoRfoRforrrro......',
+    '.oRRonnnnqqnnnno......',
     '.oRRrorrroNnnnooo.....',
     'ooRRRrrroNnnnnnnnoo...',
     'oRRoRrrooNnnnnnnnnnoo.',
@@ -428,25 +419,8 @@ const elfo = {
     half.forEach((w, j) => { if (j && j < 7) px(x + left[j] + 1, y + j, j < 4 ? 'f' : 'F', 13 - left[j] * 2); });
     px(x + 2, y + 4, 'i', 11); px(x + 4, y + 2, 'i', 3); px(x + 9, y + 2, 'i', 2);
   },
-  restingItem({ px, rows }) {
-    px(24, 24, SHADOW, 11, 2);
-    rows(HARP, 13, 25, 0);
-  },
-  // Toca el arpa y las notas suben
-  useItem({ px, rows, arm }, f) {
-    const { k, reach } = useSteps(f), x = mix(25, 14, k), y = mix(13, 8, k), playing = f > 10 && f < 30;
-    rows(elfo.head, elfo.headTop, elfo.headLeft, 0);
-    if (playing) humanFaces.cerrados({ px }, 0, 0);
-    rows(HARP, y, x, 0);
-    const pluck = playing ? Math.round(Math.sin(f * 1.1) * 2) : 0;
-    arm(10, 14, mix(13, x + 3, reach) + (playing ? f % 4 >> 1 : 0), mix(15, y + 7 + pluck, reach));
-    if (playing) for (let i = 0; i < 3; i++) {
-      const life = f - 11 - i * 5;
-      if (life < 0 || life > 14) continue;
-      const nx = 24 + i * 3 + Math.sin(life * .5 + i) * 2, ny = 7 - life * 1.1, color = ['#ffd052', '#f0ead8', '#8fd0c4'][i];
-      px(nx, ny + 3, color, 2, 2); px(nx + 2, ny - 1, color, 1, 5); px(nx + 3, ny - 1, color, 1, 2);
-    }
-  },
+  restingItem: caballero.restingItem,
+  useItem(kit, f) { sharpen(kit, f, elfo); },
   faces: humanFaces,
 };
 
