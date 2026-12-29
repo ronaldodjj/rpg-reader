@@ -65,13 +65,13 @@ export function createPlaces(kit) {
     }
   }
 
-  /* ---------- Lector: biblioteca antigua llena de telarañas. Por el ventanal se ve el cielo de cada capítulo ---------- */
+  /* ---------- Lector: biblioteca antigua y descuidada. Por el ventanal se ve el cielo de cada capítulo ---------- */
   const BOOKS = ['#8c343c', '#3a6488', '#44744e', '#a07434', '#664278', '#a89a78', '#94502e', '#4a4650'];
   const library = {
     palette: {
       stone: ['#120e18', '#221b26', '#352b36', '#4c3f46', '#6c5a58'], wood: ['#160c0e', '#2c1814', '#4a2a1c', '#6c4128', '#94603a'],
       grass: ['#120e18', '#1e1822', '#2c2430', '#40343c'], dirt: ['#241a22', '#3c2a2a', '#5e4032', '#8c5c3a', '#c08648'],
-      rock: ['#1a1520', '#322a34', '#504450', '#7a6a68'], web: ['#4a4552', '#77717e', '#aaa4ac'], base: '#0c0810',
+      rock: ['#1a1520', '#322a34', '#504450', '#7a6a68'], dust: '#8a8084', ivy: ['#16241c', '#26402a', '#40623a', '#6a8a4c'], base: '#0c0810',
     },
     window() {
       const { W } = size(), { hy, gy } = g, half = Math.round(clamp(W * .085, 15, 27));
@@ -88,32 +88,33 @@ export function createPlaces(kit) {
     },
     piles: () => [[g.fx + 36, g.fy + 4, 5], [g.fx + 52, g.fy + 8, 2], [g.fx - 90, g.fy + 8, 4]],
     lamp() { const { W } = size(), { hy } = g; return { x: Math.round(W * .27), y: Math.round(hy * .72), w: Math.round(clamp(W * .06, 12, 19)) }; },
-    // Telaraña: radios desde (x, y) entre dos ángulos e hilos que se comban entre ellos
-    web(p, x, y, r, a0, a1, spokes) {
-      const at = (i, d) => { const a = a0 + (a1 - a0) * i / (spokes - 1), l = r * (.78 + hash(i, x, 40) * .3) * d; return [x + Math.cos(a) * l, y + Math.sin(a) * l]; };
-      for (let d = .2, n = 0; d < .98; d += .15, n++) for (let i = 0; i < spokes - 1; i++) {
-        if (hash(i, n, x) < .1) continue; // hilo roto
-        const [xa, ya] = at(i, d), [xb, yb] = at(i + 1, d), [xc, yc] = at(i + .5, d * .86), steps = Math.ceil(Math.hypot(xb - xa, yb - ya)) + 1;
-        for (let k = 0; k <= steps; k++) { const q = k / steps, u = 1 - q; put(xa * u * u + xc * 2 * u * q + xb * q * q, ya * u * u + yc * 2 * u * q + yb * q * q, p.web[n % 2]); }
+    // Hiedra: un tallo que baja serpenteando desde (x, y) y va echando hojas
+    ivy(p, x, y, length, drift) {
+      for (let j = 0; j < length; j++) {
+        const X = x + drift * j + Math.sin(j / 5 + x) * 2.2, Y = y + j;
+        put(X, Y, p.ivy[0]);
+        if (j % 3) continue;
+        const side = hash(j, x, 41) > .5 ? 1 : -1, big = hash(j, x, 42) > .35 && j < length * .8;
+        box(X + (side > 0 ? 1 : -3), Y - 1, 3, big ? 3 : 2, p.ivy[1]); box(X + (side > 0 ? 1 : -2), Y - 1, 2, 1, p.ivy[hash(j, x, 43) > .5 ? 3 : 2]);
       }
-      for (let i = 0; i < spokes; i++) line(x, y, ...at(i, 1), p.web[i % 3 ? 1 : 2]);
     },
-    // Hilos sueltos que cuelgan entre dos puntos
-    strand(p, x0, y0, x1, y1, sag) {
-      const n = Math.ceil(Math.abs(x1 - x0) + Math.abs(y1 - y0));
-      for (let i = 0; i <= n; i++) { const f = i / n; put(x0 + (x1 - x0) * f, y0 + (y1 - y0) * f + Math.sin(f * Math.PI) * sag, p.web[i % 5 ? 1 : 0]); }
+    // Grieta que baja en zigzag
+    crack(p, x, y, length) {
+      for (let j = 0; j < length; j++) { put(x, y + j, p.base); if (j % 4 === 1) put(x + 1, y + j, p.stone[4]); x += Math.round((hash(j, y, 44) - .5) * 2.6); }
     },
-    shelf(p, x, top, w, foot) {
+    // sag: balda vencida, contando desde abajo
+    shelf(p, x, top, w, foot, sag) {
       const dark = p.wood[0], dim = (c, X, Y) => blend(c, dark, clamp(.16 + Math.hypot((X - g.fx) / (size().W * .75), (Y - g.fy) / (g.gy * 1.15)) * .62, 0, .78));
       box(x, top, w, foot - top, dark);
       for (let base = foot - 4, row = 0; base > top + 8; base -= 13, row++) {
-        for (let i = 0; i < w; i++) { put(x + i, base, dim(p.wood[4], x + i, base)); put(x + i, base + 1, dim(p.wood[3], x + i, base)); put(x + i, base + 2, p.wood[1]); }
+        const drop = i => row === sag ? Math.round(clamp(i / w, 0, .86) * 7) - (i > w * .86 ? 7 : 0) : 0; // se partió por un extremo
+        for (let i = 0; i < w; i++) { const Y = base + drop(i); put(x + i, Y, dim(p.wood[4], x + i, base)); put(x + i, Y + 1, dim(p.wood[3], x + i, base)); put(x + i, Y + 2, p.wood[1]); }
         for (let bx = x + 1; bx < x + w - 3;) {
           const n = hash(bx, row, 3), bw = 2 + Math.floor(hash(bx, row, 4) * 2.5), h = 6 + Math.floor(hash(bx, row, 5) * 4), lean = n > .9 ? .35 : 0;
-          if (n < .16) { bx += 3 + Math.floor(n * 40); continue; } // faltan libros
+          if (n < (row === sag ? .5 : row === sag - 1 ? 1 : .16)) { bx += 3 + Math.floor(n * 40); continue; } // faltan libros
           const color = dim(BOOKS[Math.floor(n * 997) % BOOKS.length], bx, base), edge = blend(color, dark, .5), gilt = blend(color, '#d8b070', .4);
-          for (let j = 1; j <= h; j++) for (let i = 0; i < bw && bx + i + lean * j < x + w; i++) put(bx + i + lean * j, base - j, i === bw - 1 ? edge : j === h - 1 || j === 3 ? gilt : color);
-          if (hash(bx, row, 6) > .5) for (let i = 0; i < bw; i++) put(bx + i + lean * h, base - h - 1, dim(p.web[1], bx, base)); // polvo
+          for (let j = 1; j <= h; j++) for (let i = 0; i < bw && bx + i + lean * j < x + w; i++) put(bx + i + lean * j, base - j + drop(bx - x), i === bw - 1 ? edge : j === h - 1 || j === 3 ? gilt : color);
+          if (hash(bx, row, 6) > .5) for (let i = 0; i < bw; i++) put(bx + i + lean * h, base - h - 1 + drop(bx - x), dim(p.dust, bx, base)); // polvo
           bx += bw + (lean ? 4 : 0);
         }
       }
@@ -151,13 +152,22 @@ export function createPlaces(kit) {
       box(v.x - v.half - 7, v.foot + 3, v.half * 2 + 15, 3, p.stone[4]); box(v.x - v.half - 5, v.foot + 6, v.half * 2 + 11, 2, p.stone[2]);
       // Estanterías hasta el techo y columnas
       const top = Math.round(hy * .16), foot = gy + 3, bays = this.bays();
-      for (const b of bays) this.shelf(p, b.x, top, b.w, foot);
+      bays.forEach((b, i) => this.shelf(p, b.x, top, b.w, foot, i % 2 ? -1 : 2 + Math.floor(hash(i, 1, 16) * 3)));
       for (const b of bays) for (const x of [b.x - 8, b.x + b.w]) for (let y = 0; y < foot; y++) for (let i = 0; i < 8; i++) {
         const ring = y > foot - 6 || y > top - 6 && y < top;
         put(x + i, y, tone(p.wood, clamp(.3 + (x < g.fx ? i : 7 - i) * .05 + (ring ? .2 : 0) + (i === 2 || i === 5 ? -.18 : 0) + (noise(x + i, y / 7, 11) - .5) * .3 - (1 - y / foot) * .16, 0, 1), i, y, .3));
       }
       for (let y = 0; y < top - 5; y++) for (let x = 0; x < W; x++) if (y % 11 < 6) put(x, y, tone(p.wood, .12 + (y % 11 === 0 ? .2 : 0) + noise(x / 9, y, 12) * .16, x, y, .4)); // vigas
       this.floor(p);
+      // Alfombra gastada, con flecos y agujeros
+      const rw = Math.min(W * .4, 112), rh = (size().H - gy) * .36;
+      for (let y = -rh; y <= rh; y++) { const w = rw * (1 + y / rh * .1); for (let x = -w; x <= w; x++) {
+        const X = Math.round(g.fx - 12 + x), Y = Math.round(g.fy + 3 + y), worn = fbm(X / 8, Y / 4, 45), a = Math.abs(x) / w, b = Math.abs(y) / rh;
+        if (worn > .66 || a > .97 && Y % 2) continue;
+        const light = 1 - Math.hypot((X - g.fx) / (rw * 1.15), (Y - g.fy) / (rh * 1.7)), edge = a > .9 || b > .84;
+        const pattern = !edge && (Math.abs((X + 400) % 16 - 8) + Math.abs((Y + 400) % 10 - 5) * 1.4 < 4);
+        put(X, Y, tone(edge || pattern ? ['#2c1c18', '#58402a', '#8a683c', '#bc9450'] : ['#1e0e16', '#3e1822', '#62262c', '#8c3c36'], clamp(light * .85 + .06 - (worn > .58 ? .22 : 0) + (noise(X / 3, Y / 2, 46) - .5) * .25, 0, 1), X, Y, .5));
+      } }
       // Escalera de mano
       const lad = bays.find(b => b.x > v.x), lx = lad.x + lad.w * .3, high = (foot - top) * .72;
       for (let j = 0; j < high; j++) { const x = lx + 12 * j / high; for (const d of [0, 11]) { box(x + d - 1, foot + 6 - j, 4, 1, p.wood[0]); box(x + d, foot + 6 - j, 2, 1, p.wood[4]); } if (j % 9 === 6) box(x + 2, foot + 6 - j, 9, 2, p.wood[3]); }
@@ -178,30 +188,11 @@ export function createPlaces(kit) {
       const l = this.lamp();
       line(l.x, 0, l.x, l.y - 9, '#5a5058'); line(l.x, l.y - 9, l.x - l.w, l.y, '#5a5058'); line(l.x, l.y - 9, l.x + l.w, l.y, '#5a5058');
       box(l.x - l.w - 1, l.y, l.w * 2 + 3, 3, p.base); box(l.x - l.w, l.y, l.w * 2 + 1, 1, '#6c5f64');
-      // Telarañas: rincones, estantes, ventanal, lámpara, escalera, globo y libros
-      const big = Math.round(clamp(hy * .8, 42, 74));
-      this.web(p, 0, Math.round(hy * .14), big, -.05, Math.PI / 2, 8);
-      this.web(p, W - 1, Math.round(hy * .14), big, Math.PI / 2, Math.PI + .05, 8);
-      this.web(p, v.x - v.half - 6, v.top + 2, v.half * 1.15, .1, 1.5, 5);
-      this.web(p, v.x + v.half + 6, v.foot + 2, v.half * 1.1, Math.PI + .1, Math.PI * 1.5, 5);
-      this.web(p, 0, foot + 4, 30, -Math.PI / 2, 0, 5);
-      this.web(p, W - 1, foot + 6, 32, Math.PI, Math.PI * 1.5, 6);
-      bays.forEach((b, i) => {
-        const y = top + 13 * (2 + Math.floor(hash(i, 1, 16) * 4)), left = hash(i, 2, 16) > .5;
-        this.web(p, left ? b.x : b.x + b.w - 1, y, 19 + hash(i, 3, 16) * 9, left ? 0 : Math.PI / 2, left ? Math.PI / 2 : Math.PI, 5);
-        this.strand(p, b.x, y + 24, b.x + b.w, y + 18 + hash(i, 4, 16) * 14, 7);
-      });
-      this.strand(p, l.x - l.w, l.y + 2, l.x + l.w, l.y + 2, 8); this.strand(p, l.x - l.w, l.y + 2, l.x + 2, l.y + 2, 5); this.strand(p, l.x + l.w, l.y, v.x - v.half - 4, v.top + 22, 13);
-      this.web(p, l.x, l.y - 8, 13, .7, 2.45, 5);
-      this.strand(p, lx + 4, foot - high * .3, lx + 18, foot - high * .38, 5);
-      for (const [x, y, n] of this.piles()) this.strand(p, x - 4, y + 3, x + 2, y - n * 4 + 4, 2);
-      if (ox < W - 10) { this.strand(p, ox - 7, oy - 3, ox - 5, oy + 14, 0); this.strand(p, ox - 7, oy - 2, ox + 6, oy + 6, 4); }
-    },
-    spider(x, y, s, t) {
-      const c = '#07050a', k = t % 4 < 2 ? 1 : 0;
-      dot(x - s, y - s, c, s * 2 + 1, s * 2); dot(x - 1, y + s, c, 3, 2);
-      for (const d of [-1, 1]) for (let i = 0; i < 3; i++) { const X = x + d * (s + 1), Y = y - s + i * 2; dot(X, Y, c); dot(X + d, Y - 1 + (i + k) % 2, c); dot(X + d * 2, Y + (i + k) % 2, c); }
-      dot(x - 1, y + s + 1, '#d83a2c'); dot(x + 1, y + s + 1, '#d83a2c');
+      // Grietas en el muro y hiedra que se ha colado por el ventanal
+      this.crack(p, v.x - v.half - 8, v.top + 8, 26); this.crack(p, v.x + v.half + 9, v.top + 30, 34);
+      for (const [d, k, drift] of [[-1, .62, -.1], [-.72, .3, .02], [.55, .2, .05], [.95, .48, .12]]) this.ivy(p, Math.round(v.x + v.half * d), Math.round(v.top + v.half * 1.5 * Math.pow(Math.abs(d), 1.6)), Math.round((v.foot - v.top) * k), drift);
+      // Libros caídos al pie de los estantes
+      bays.forEach((b, i) => { for (let k = 0; k < 3; k++) { const x = b.x + hash(i, k, 47) * b.w, y = foot + 3 + hash(i, k, 48) * 5; if (Math.abs(x - g.fx + 22) > 60 && Math.abs(x + 4 - ox) > 15) { framed(Math.round(x), Math.round(y), 8, 2, blend(BOOKS[(i + k * 3) % BOOKS.length], p.base, .35), p.base); box(Math.round(x) + 1, Math.round(y) + 1, 7, 1, '#8c8270'); } } });
     },
     candle(x, y, h, t, i) {
       const f = Math.sin(t * .5 + i * 2.1) > 0 ? 1 : 0;
@@ -225,12 +216,6 @@ export function createPlaces(kit) {
       const l = this.lamp();
       [-1, 0, 1].forEach((d, i) => this.candle(l.x - 1 + d * (l.w - 2), l.y, i === 1 ? 4 : 6, t, i));
       this.piles().forEach(([x, y, n], i) => { if (i !== 1) this.candle(x + 5, y - n * 4 + 2, 5 + i, t, i + 4); });
-      // Una araña baja y sube por su hilo; otra pasea por la telaraña del rincón
-      const drop = hy * (.62 + Math.sin(t * .022) * .3), ax = Math.round(W * .86);
-      for (let y = Math.round(hy * .1); y < drop; y += 1) dot(ax, y, 'rgba(190,184,196,.45)');
-      this.spider(ax, Math.round(drop), 2, Math.abs(Math.cos(t * .022)) > .25 ? t : 0);
-      const walk = (t % 260) / 260 * TAU, moving = Math.floor(t / 34) % 2;
-      this.spider(Math.round(20 + Math.cos(walk) * 9), Math.round(hy * .42 + Math.sin(walk) * 11), 1, moving ? t : 0);
     },
   };
 
