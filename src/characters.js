@@ -555,17 +555,15 @@ const llama = {
     p: '#f3ead2', t: '#8a5230', T: '#5a321f', c: '#b9c3c8',             // librito y mate
   },
   bow: [
-    '.ooo.......ooo.',
-    'oyyyoo...ooyyyo',
-    'oyrRryo.oyrRryo',
-    'oyRkrryoyrrkRyo',
-    'oyrrRrxXxrRrryo',
-    'oyRkrryoyrrkRyo',
-    'oyyyyoorooyyyyo',
-    '.ooooryoyroooo.',
-    '...orryoyrro...',
-    '...oryo.oyrro..',
-    '...ooo...ooo...',
+    '..oooo.............oooo..',
+    '.oyyyyoo...ooo...ooyyyyo.',
+    'oyrRrryyoo.xRx.ooyyrrRryo',
+    'oyrkrrrryyoRXRoyyrrrrkryo',
+    'oyRrrkrrrRrxRxrRrrrkrrRyo',
+    'oyrrkrrryyoRxRoyyrrrkrryo',
+    'oyrrrryyoo.xRx.ooyyrrrryo',
+    '.oyyyyoo...ooo...ooyyyyo.',
+    '..oooo.............oooo..',
   ],
   head: [
     '..ooWWoo......',
@@ -611,14 +609,23 @@ const llama = {
   },
   // El lazo, sobre la cabeza; slip lo desplaza de su sitio
   tie({ rows }, at, flip = false, slip = [0, 0]) {
-    rows(llama.bow, Math.round(at.y - 9 + slip[1]), Math.round(at.x + (flip ? 2 : -3) + slip[0]), 0);
+    rows(llama.bow, Math.round(at.y - 9 + slip[1]), Math.round(at.x + (flip ? -3 : -8) + slip[0]), 0);
+  },
+  // La punta de la cinta, que cuelga hacia la nuca por detrás de la cabeza
+  tail({ px }, at, flip = false, slip = [0, 0]) {
+    const side = flip ? 1 : -1, knot = at.x + (flip ? 9 : 4) + slip[0];
+    for (const pass of [0, 1]) for (let i = 0; i < 13; i++) {
+      const x = knot - 2 + side * (2 + i * .7), y = at.y - 4 + slip[1] + i;
+      if (!pass) px(x - 1, y - 1, 'o', 7, 3);
+      else { px(x, y, 'y'); px(x + 1, y, i % 3 ? 'r' : 'R', 3); px(x + 4, y, 'y'); if (i % 4 === 2) px(x + 2, y, 'k'); }
+    }
   },
   // face: '', cerrados, feliz, bostezo, susto, mofletes · ears: [izquierda, derecha], 0 gacha, 1 tiesa, 2 alerta y .5 sin el lazo delante · jaw: masca de lado
   face({ px, rows }, at, { face = '', ears = [1, 1], flip = false, jaw = 0 } = {}) {
     const X = Math.round(at.x), Y = Math.round(at.y);
     const dot = (x, y, color, w = 1, h = 1) => px(flip ? X + 14 - x - w : X + x, Y + y, color, w, h);
     ears.forEach((up, i) => {
-      const x = i * 8 - 1, tall = { 1: 12, 2: 14 }[up] || 7; // asoman por encima del lazo
+      const x = i * 8 - 1, tall = { 1: 11, 2: 13 }[up] || 7; // asoman por encima del lazo
       if (up) { dot(x, -tall, 'o', 3, tall + 1); dot(x + 1, 1 - tall, 'W', 1, tall); }
       else { dot(x + (i ? 0 : -4), -1, 'o', 6, 3); dot(x + (i ? 0 : -3), 0, 'L', 5); }
     });
@@ -653,6 +660,7 @@ const llama = {
   pose(kit, at, look = {}, { dy = 0, leaf = 0, slip } = {}) {
     llama.trunk(kit, dy);
     llama.book(kit, leaf);
+    llama.tail(kit, at, look.flip, slip);
     llama.neck(kit, at, dy, look.flip);
     llama.face(kit, at, look);
     llama.tie(kit, at, look.flip, slip);
@@ -719,7 +727,7 @@ const llama = {
     despertar(kit, f) {
       const hop = f < 3 ? -3 : f < 5 ? -1 : 0;
       llama.pose(kit, { x: NEAR.x, y: NEAR.y + hop }, { face: 'susto', ears: [2, 2] }, { dy: hop });
-      kit.px(24, -10 + hop, '#f7bd3b', 2, 5); kit.px(24, -4 + hop, '#f7bd3b', 2, 2);
+      kit.px(29, -11 + hop, '#f7bd3b', 2, 5); kit.px(29, -5 + hop, '#f7bd3b', 2, 2);
     },
     // Cabecea y acaba con la cabeza sobre la manta
     dormir(kit, f, t) {
@@ -729,7 +737,7 @@ const llama = {
       if (f > 36) for (let i = 0; i < 3; i++) {
         const life = (f - 37 + i * 14) % 42;
         if (f - 37 < (3 - i) % 3 * 14) continue;
-        kit.letterZ(19 + life * .25 + Math.sin(life * .25) * 2, 5 - life * .55, life < 12 ? 3 : life < 26 ? 4 : 5, `rgba(243,227,207,${clamp(1.3 - life / 38)})`);
+        kit.letterZ(21 + life * .25 + Math.sin(life * .25) * 2, 5 - life * .55, life < 12 ? 3 : life < 26 ? 4 : 5, `rgba(243,227,207,${clamp(1.3 - life / 38)})`);
       }
     },
     // Hincha los mofletes, escupe y la hoguera chisporrotea
