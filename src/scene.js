@@ -1,4 +1,5 @@
 import { createReader } from './reader.js';
+import { createPlaces } from './places.js';
 
 /* Escenario pixel art dibujado por código. Se compone a la medida de la pantalla
    (con píxeles enteros), así el árbol, la hoguera y el lector caben siempre. */
@@ -258,18 +259,9 @@ export const Scene = (() => {
     [-16, -10, -3, 4, 11, 17].forEach((x, i) => rock(ramp, fx + x, fy + (i === 0 || i === 5 ? 3 : 6), 4, 4));
   }
 
-  function render() {
-    const p = PALETTES[name];
-    image = ctx.createImageData(W, H);
-    g.hy = Math.round(H * .46);
-    g.gy = Math.round(H - Math.max(32, H * .27));
-    g.u = (g.gy - g.hy) / 52;
-    g.sunX = Math.round(W * .58);
-    g.fx = Math.round(W / 2 + 17);
-    g.fy = Math.round(g.gy + (H - g.gy) * .42);
-    g.moonX = Math.round(W * .91); g.moonY = Math.round(Math.max(H * .17, 60 / scale + 10));
+  // El claro del bosque, distinto en cada capítulo
+  function woods(p) {
     const { hy, gy, u, sunX } = g;
-
     sky(p);
     mountains(p);
     hill(p.hill[0], x => hy + 9 * u - 5 * fbm(x / 30, 3, seed) - 10 * u * smooth(Math.abs(x - sunX) / (W * .5) - .2), 11);
@@ -278,6 +270,7 @@ export const Scene = (() => {
     forest(p);
     ground(p);
     bigTree(p);
+    place.paint(p);
     // Peñascos a los lados y piedras sueltas
     const k = Math.max(.7, Math.min(1.2, W / 260)), low = H - gy;
     rock(p, W - 6, gy + 7, Math.round(24 * k), Math.round(32 * k));
@@ -293,6 +286,21 @@ export const Scene = (() => {
       foliage(bush, i * 7 * k, H - 4 - (6 - i) * 2.6, 11 * k, .8, .5);
       foliage(bush, W - i * 7 * k, H - 3 - (6 - i) * 2, 10 * k, .8, -.5);
     }
+  }
+
+  function render() {
+    const p = place.palette || PALETTES[name];
+    image = ctx.createImageData(W, H);
+    g.hy = Math.round(H * .46);
+    g.gy = Math.round(H - Math.max(32, H * .27));
+    g.u = (g.gy - g.hy) / 52;
+    g.sunX = Math.round(W * (place.sunAt || .58));
+    g.fx = Math.round(W / 2 + 17);
+    g.fy = Math.round(g.gy + (H - g.gy) * .42);
+    g.moonX = Math.round(W * .91); g.moonY = Math.round(Math.max(H * .17, 60 / scale + 10));
+
+    if (place.forest) woods(p);
+    else place.paint(p);
     campfire(p);
     back.width = W; back.height = H;
     back.getContext('2d').putImageData(image, 0, 0);
@@ -328,11 +336,13 @@ export const Scene = (() => {
   }
 
   const reader = createReader(dot);
+  const places = createPlaces({ put, dot, tone, noise, fbm, hash, dither, clamp, smooth, foliage, rock, hill, sky, mountains, ground, g, size: () => ({ W, H, seed }) });
+  let place = places.lector; // cada personaje tiene el suyo
 
   function draw() {
-    const p = PALETTES[name], { fx, fy, hy, sunX, u } = g;
+    const p = place.palette || PALETTES[name], { fx, fy, hy, sunX, u } = g;
     ctx.drawImage(back, 0, 0);
-    if (name !== 'alba') for (let i = 0; i < W * H / 900; i++) {
+    if (place.forest && name !== 'alba') for (let i = 0; i < W * H / 900; i++) {
       const x = Math.floor(hash(i, 80) * W), y = Math.floor(Math.pow(hash(i, 81), 1.5) * hy * .62);
       // El árbol tapa las estrellas de su esquina
       if (x < W * .36 && W < 300 || x < W * .05 + 90 || Math.sin(t * .22 + i * 2.3) < -.55) continue;
@@ -340,12 +350,13 @@ export const Scene = (() => {
       if (i % 9 === 0) { ctx.globalAlpha = .45; dot(x - 1, y, p.moon, 3); dot(x, y - 1, p.moon, 1, 3); ctx.globalAlpha = 1; }
     }
     // Destellos en el lago
-    for (let i = 0; i < 7; i++) {
+    if (place.forest) for (let i = 0; i < 7; i++) {
       if ((t + i * 5) % 16 < 9) continue;
       ctx.globalAlpha = .5;
       dot(sunX + hash(i, 84) * W * .13, hy + (12 + hash(i, 85) * 9) * u, p.halo, 3 + i % 3);
       ctx.globalAlpha = 1;
     }
+    place.live(p, t);
     // La luz del fuego tiembla sobre el suelo
     const pulse = Math.sin(t * .7) + Math.sin(t * 1.9) * .5;
     [[52, 10], [34, 7]].forEach(([rx, ry]) => {
@@ -360,14 +371,19 @@ export const Scene = (() => {
 
     reader.draw(t, fx - 58, fy + 7);
 
-    if (p.snow) for (let i = 0; i < W * H / 420; i++) {
+    if (place.forest && p.snow) for (let i = 0; i < W * H / 420; i++) {
       dot((hash(i, 86) * W + Math.sin(t * .08 + i) * 6 + W) % W, (hash(i, 87) * H + t * (.6 + i % 3 * .5)) % H, i % 4 ? '#c8d6e6' : '#ffffff');
     }
   }
 
   return {
     NAMES,
-    character(name) { if (reader.character(name) && W) draw(); },
+    // Con el personaje cambia también el lugar
+    character(name) {
+      if (!reader.character(name)) return;
+      place = places[name] || places.lector;
+      if (W) { render(); draw(); }
+    },
     // El personaje reacciona: 'pagina', 'celebrar', 'objeto', 'fuego', 'estirar'. Sin nombre, solo se despierta.
     react(action) { if (!still.matches && !canvas.hidden) reader.react(action, t); },
     init(element) {

@@ -166,6 +166,8 @@ input[type="range"] { width: 100%; height: 32px; accent-color: var(--gold); }
 #backdrop-list .pick { padding: 0; height: 84px; }
 #backdrop-list .pick[aria-pressed="true"] { border-color: var(--gold); }
 #backdrop-list img { display: block; width: 100%; height: 100%; object-fit: cover; }
+#backdrop-modes { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px; }
+#backdrop-modes[hidden] { display: none; }
 #backdrop-status { color: var(--dim); }
 .hint { margin-top: 16px; color: var(--dim); }
 

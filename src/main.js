@@ -23,12 +23,14 @@ function applySettings() {
 
 function setupSettings() {
   const form = $('settings-form').elements;
-  for (const key of ['speed', 'size', 'character', 'scene']) form[key].value = settings[key];
+  for (const key of ['speed', 'size', 'character']) form[key].value = settings[key];
   form.volume.value = settings.volume;
   for (const key of ['sound', 'music', 'fire']) form[key].checked = settings[key];
   $('settings-form').addEventListener('change', () => {
     const resized = settings.size !== form.size.value;
-    for (const key of ['speed', 'size', 'character', 'scene']) settings[key] = form[key].value || settings[key];
+    // Cada personaje trae su lugar: al cambiarlo se deja el fondo propio que hubiera
+    if (settings.character !== form.character.value) settings.scene = 'auto';
+    for (const key of ['speed', 'size', 'character']) settings[key] = form[key].value || settings[key];
     settings.volume = form.volume.value;
     for (const key of ['sound', 'music', 'fire']) settings[key] = form[key].checked;
     Store.setSettings(settings);
@@ -49,7 +51,8 @@ function toggleMusic() {
 let backdrops = []; // { id, name, url }
 const OWN = 'propio:', OWN_ALL = 'propios';
 
-// Fondo propio que toca en el capítulo c, o undefined si el escenario es dibujado.
+// settings.scene: 'auto' (el lugar del personaje), OWN + id (una imagen) u OWN_ALL (una por capítulo).
+// Fondo propio que toca en el capítulo c, o undefined si toca el del personaje.
 const ownBackdrop = c => settings.scene === OWN_ALL
   ? backdrops[c % backdrops.length]
   : backdrops.find(b => OWN + b.id === settings.scene);
@@ -63,14 +66,13 @@ const showBackdrop = own => {
 
 function chooseScene(value) {
   settings.scene = value;
-  $('settings-form').elements.scene.value = value;
   Store.setSettings(settings);
   applySettings();
   markBackdrop();
 }
 
 const markBackdrop = () => {
-  for (const b of $('backdrop-list').querySelectorAll('.pick')) b.setAttribute('aria-pressed', OWN + b.dataset.id === settings.scene);
+  for (const b of $('backdrops').querySelectorAll('[data-scene]')) b.setAttribute('aria-pressed', b.dataset.scene === settings.scene);
 };
 
 async function loadBackdrops() {
@@ -78,15 +80,13 @@ async function loadBackdrops() {
   backdrops.forEach(b => URL.revokeObjectURL(b.url));
   backdrops = saved.map(b => ({ id: b.id, name: b.name, url: URL.createObjectURL(b.blob) }));
 
-  const options = backdrops.map(b => new Option(b.name, OWN + b.id));
-  if (backdrops.length > 1) options.unshift(new Option('Mis fondos: uno por capítulo', OWN_ALL));
-  $('own-scenes').replaceChildren(...options);
-  $('own-scenes').hidden = !options.length;
+  $('backdrop-modes').hidden = !backdrops.length;
+  $('backdrop-each').hidden = backdrops.length < 2;
 
   $('backdrop-list').replaceChildren(...backdrops.map(b => {
     const li = document.createElement('li'), pick = document.createElement('button'), remove = document.createElement('button');
     pick.className = 'pick';
-    pick.dataset.id = b.id;
+    pick.dataset.scene = OWN + b.id;
     pick.setAttribute('aria-label', 'Usar el fondo ' + b.name);
     pick.append(Object.assign(new Image(), { src: b.url, alt: '' }));
     pick.addEventListener('click', () => chooseScene(OWN + b.id));
@@ -103,8 +103,8 @@ async function loadBackdrops() {
     return li;
   }));
 
-  // Si el fondo elegido ya no existe, vuelve al escenario automático.
-  const known = [...$('settings-form').elements.scene.options].some(o => o.value === settings.scene);
+  // Si el fondo elegido ya no existe, vuelve al del personaje.
+  const known = settings.scene === OWN_ALL ? backdrops.length > 1 : backdrops.some(b => OWN + b.id === settings.scene);
   chooseScene(known ? settings.scene : backdrops.length && settings.scene === OWN_ALL ? OWN + backdrops[0].id : 'auto');
 }
 
@@ -286,8 +286,8 @@ function paintScene(force) {
   chapter = c;
   $('speaker').textContent = book.chapters[c].title;
   const own = ownBackdrop(c);
-  // Con un fondo propio, la música sigue rotando por capítulos.
-  const scene = Scene.NAMES.includes(settings.scene) ? settings.scene : Scene.NAMES[c % Scene.NAMES.length];
+  // La música y la luz del bosque rotan por capítulos, sea cual sea el fondo.
+  const scene = Scene.NAMES[c % Scene.NAMES.length];
   showBackdrop(own);
   Scene.set(scene, c + 1);
   Music.play(scene);
@@ -485,6 +485,7 @@ function openChapters() {
 }
 
 /* ---------- Eventos ---------- */
+for (const b of $('backdrop-modes').children) b.addEventListener('click', () => chooseScene(b.dataset.scene));
 $('add-backdrop').addEventListener('click', () => $('backdrop-file').click());
 $('backdrop-file').addEventListener('change', async e => {
   const files = [...e.target.files];
