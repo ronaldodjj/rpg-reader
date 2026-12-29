@@ -448,6 +448,29 @@ addEventListener('drop', e => {
   if (!library.hidden && e.dataTransfer.files.length) addFiles([...e.dataTransfer.files]);
 });
 
+/* ---------- Instalación (PWA) ---------- */
+let installPrompt = null;
+addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  installPrompt = e;
+  $('install').hidden = false;
+});
+addEventListener('appinstalled', () => { $('install').hidden = true; });
+$('install').addEventListener('click', async () => {
+  if (!installPrompt) return;
+  installPrompt.prompt();
+  await installPrompt.userChoice;
+  installPrompt = null; // el navegador solo deja usarlo una vez
+  $('install').hidden = true;
+});
+// En iOS no existe ese aviso: se instala desde el menú Compartir.
+const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+$('ios-help').hidden = !isIOS || navigator.standalone || matchMedia('(display-mode: standalone)').matches;
+
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./sw.js').catch(console.error);
+}
+
 /* ---------- Inicio ---------- */
 Scene.init($('scene'));
 fitScene();

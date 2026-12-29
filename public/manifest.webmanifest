@@ -1,0 +1,19 @@
+{
+  "id": "/rpg-reader/",
+  "name": "RPG Reader",
+  "short_name": "RPG Reader",
+  "description": "Lee tus EPUB frase a frase, como los diálogos de un RPG pixel art.",
+  "lang": "es",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0d0820",
+  "theme_color": "#0d0820",
+  "categories": ["books", "entertainment"],
+  "icons": [
+    { "src": "icons/192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "icons/512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
