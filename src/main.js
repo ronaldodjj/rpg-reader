@@ -281,6 +281,7 @@ function paintScene(force) {
   let c = 0;
   while (c + 1 < book.chapters.length && book.chapters[c + 1].at <= at) c++;
   if (c === chapter && !force) return;
+  const begins = chapter >= 0 && c > chapter;
   chapter = c;
   $('speaker').textContent = book.chapters[c].title;
   const own = ownBackdrop(c);
@@ -289,11 +290,14 @@ function paintScene(force) {
   showBackdrop(own);
   Scene.set(scene, c + 1);
   Music.play(scene);
+  if (begins) Scene.react('celebrar');
 }
 
 function show(index) {
   stopTimers();
+  const before = at;
   at = Math.max(0, Math.min(index, book.items.length - 1));
+  if (at !== before) Scene.react(at > before ? 'pagina' : '');
   const item = book.items[at];
   Store.setPosition(bookId, at, book.items.length);
   paintScene();
@@ -386,8 +390,8 @@ function typePage() {
 
 function advance() {
   if (!book) return;
-  if (typing) return skipTyping();
-  if (pages.length) return typePage();
+  if (typing) { Scene.react(); return skipTyping(); }
+  if (pages.length) { Scene.react('pagina'); return typePage(); }
   if (at < book.items.length - 1) show(at + 1);
   else { setAuto(false); toast('Fin. Has completado «' + book.title + '».'); }
 }
