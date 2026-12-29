@@ -1,0 +1,207 @@
+@font-face {
+  font-family: VT323;
+  src: url(./fonts/VT323-Regular.ttf);
+  font-display: swap;
+}
+
+:root {
+  --ink: #f3e3cf;
+  --dim: #b7a3cf;
+  --box: #150d2b;
+  --deep: #0d0820;
+  --edge: #6f4c99;
+  --gold: #f7bd3b;
+  --red: #a8324a;
+  --text-scale: 1;
+  /* Crece con la pantalla: unos 24px en teléfono, 31 en portátil, 44 en monitores grandes */
+  --text-size: calc(var(--text-scale) * clamp(24px, 18px + 1vw, 44px));
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; margin: 0; }
+[hidden] { display: none !important; }
+
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+html, body { height: 100%; overscroll-behavior: none; }
+body {
+  background: var(--deep);
+  color: var(--ink);
+  font: clamp(20px, 17px + .35vw, 30px)/1.2 VT323, ui-monospace, Consolas, monospace;
+  overflow: hidden;
+}
+
+#scene {
+  position: fixed;
+  inset: 0 auto auto 0;
+  image-rendering: pixelated;
+}
+
+/* Marco de ventana RPG: 9 trozos de src/frame.svg, 3px por píxel */
+.panel {
+  border: 24px solid transparent;
+  border-image: url(./frame.svg) 8 fill / 24px stretch;
+  background: none;
+  color: var(--ink);
+}
+
+button, select {
+  font: inherit;
+  color: var(--ink);
+  background: var(--box);
+  border: 3px solid var(--edge);
+  border-radius: 0;
+  min-height: 44px;
+  padding: 4px 14px;
+  /* Esquinas sin su píxel */
+  clip-path: polygon(3px 0, calc(100% - 3px) 0, calc(100% - 3px) 3px, 100% 3px, 100% calc(100% - 3px), calc(100% - 3px) calc(100% - 3px), calc(100% - 3px) 100%, 3px 100%, 3px calc(100% - 3px), 0 calc(100% - 3px), 0 3px, 3px 3px);
+}
+button { cursor: pointer; touch-action: manipulation; }
+button:active { transform: translateY(2px); }
+button.primary, button[aria-pressed="true"] { background: var(--gold); border-color: var(--ink); color: var(--deep); }
+:focus-visible { outline: 3px solid var(--gold); outline-offset: -6px; }
+@media (hover: hover) {
+  button:hover { border-color: var(--gold); }
+}
+
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+/* ---------- Biblioteca ---------- */
+#library {
+  position: relative;
+  height: 100dvh;
+  overflow-y: auto;
+  padding: max(24px, env(safe-area-inset-top)) max(24px, calc((100% - 1400px) / 2)) 48px;
+  background: rgb(13 8 32 / .6);
+}
+#library header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 28px; }
+h1 { font-size: clamp(44px, 32px + 2.4vw, 80px); font-weight: 400; line-height: 1; color: var(--gold); text-shadow: 4px 4px 0 var(--deep); }
+#empty { padding: 6px 10px; max-width: 520px; }
+
+#books { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(clamp(160px, 14vw, 220px), 1fr)); gap: 24px; }
+#books li { display: flex; flex-direction: column; min-width: 0; }
+.book { display: flex; flex-direction: column; gap: 8px; height: 100%; padding: 10px; text-align: left; }
+.cover { width: 100%; aspect-ratio: 2 / 3; object-fit: cover; background: var(--red); display: grid; place-items: center; padding: 0; text-align: center; overflow: hidden; }
+div.cover { padding: 12px; font-size: 26px; overflow-wrap: anywhere; }
+.book strong { font-weight: 400; font-size: 1.1em; line-height: 1.05; overflow-wrap: anywhere; }
+.book small { font-size: .9em; color: var(--dim); }
+.book .state { margin-top: auto; color: var(--gold); }
+.remove { border-top: 0; font-size: 19px; color: var(--dim); }
+.remove.sure { background: var(--red); color: var(--ink); }
+
+#storage { margin-top: 28px; color: var(--dim); }
+
+body.dragging::after {
+  content: "Suelta el EPUB aquí";
+  position: fixed;
+  inset: 12px;
+  display: grid;
+  place-items: center;
+  border: 4px dashed var(--gold);
+  background: rgb(13 8 32 / .85);
+  font-size: 40px;
+  pointer-events: none;
+}
+
+/* ---------- Lectura ---------- */
+#game {
+  position: relative;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: max(12px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+  cursor: pointer;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+#game nav { display: flex; gap: 8px; }
+#music { display: grid; place-items: center; }
+#music[aria-pressed="true"] { background: var(--box); border-color: var(--edge); color: var(--gold); }
+#music[aria-pressed="false"] { color: var(--dim); }
+#music-off { fill: var(--ink); }
+#music[aria-pressed="true"] #music-off { display: none; }
+.gap { flex: 1; }
+#stage { flex: 1; min-height: 0; }
+
+#dialog-box { position: relative; width: min(100%, max(960px, 62vw)); margin: 0 auto; padding: 4px 12px 2px; }
+#speaker { font-size: 1em; font-weight: 400; color: var(--gold); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-bottom: 8px; }
+#text { --lines: 4; height: calc(var(--text-size) * 1.2 * var(--lines)); max-height: 42dvh; overflow-y: auto; font-size: var(--text-size); line-height: 1.2; scrollbar-color: var(--edge) transparent; }
+#text p { overflow-wrap: break-word; max-width: 70ch; }
+#pending { visibility: hidden; }
+#see { min-height: 44px; padding: 0; border: 0; clip-path: none; background: none; color: var(--gold); font-size: 1em; text-decoration: underline; text-underline-offset: 4px; }
+@media (hover: hover) { #see:hover { color: var(--ink); } }
+#game.heading #text { display: grid; place-items: center; text-align: center; color: var(--gold); }
+#dialog-box footer { display: flex; align-items: center; justify-content: space-between; margin-top: 8px; }
+#progress { color: var(--dim); font-variant-numeric: tabular-nums; }
+#next { color: var(--gold); visibility: hidden; }
+#game.ready #next { visibility: visible; animation: bob .8s steps(2, jump-none) infinite; }
+@keyframes bob { to { transform: translateY(4px); } }
+#xp { height: 6px; margin-top: 10px; background: var(--deep); }
+#xp i { display: block; height: 100%; background: var(--gold); transform-origin: left; }
+
+/* ---------- Ventanas ---------- */
+dialog { margin: auto; padding: 4px; width: min(92vw, 30em); max-height: 82dvh; overflow-y: auto; }
+dialog::backdrop { background: rgb(13 8 32 / .7); }
+dialog header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+dialog h2 { font-size: 32px; font-weight: 400; color: var(--gold); }
+#chapter-list { list-style: none; padding: 0; }
+#chapter-list button { width: 100%; text-align: left; border-color: transparent; overflow-wrap: anywhere; }
+#chapter-list button[aria-current] { color: var(--gold); }
+#chapter-list button[aria-current]::before { content: "► "; }
+@media (hover: hover) { #chapter-list button:hover { border-color: var(--gold); } }
+#settings-form { display: grid; gap: 16px; }
+#settings-form label { display: grid; gap: 4px; }
+#settings-form .check { display: flex; align-items: center; gap: 10px; min-height: 44px; }
+input[type="checkbox"] { width: 24px; height: 24px; accent-color: var(--gold); }
+input[type="range"] { width: 100%; height: 32px; accent-color: var(--gold); }
+#settings-form .check + .check { margin-top: -12px; }
+.hint { margin-top: 16px; color: var(--dim); }
+
+#toast { position: fixed; left: 50%; top: 76px; translate: -50% 0; width: max-content; max-width: 90vw; padding: 0 4px; z-index: 5; }
+
+/* ---------- Visor de ilustraciones ---------- */
+#viewer { --room-w: calc(100vw - 72px); --room-h: calc(100dvh - 190px); width: fit-content; max-width: calc(100vw - 16px); max-height: calc(100dvh - 16px); overflow: hidden; }
+#viewer header { gap: 16px; margin-bottom: 10px; }
+#viewer-title { min-width: 0; font-size: 1.1em; max-height: 2.4em; overflow: hidden; overflow-wrap: anywhere; }
+#viewer-status { max-width: 24em; padding: 24px 0; }
+#viewer-pan { width: min(var(--room-w), var(--room-h) * var(--ratio, 1), var(--max, 100vw)); max-height: var(--room-h); margin: auto; overflow: auto; overscroll-behavior: contain; }
+#viewer-pan:has([hidden]) { display: none; }
+#viewer-image { display: block; width: 100%; background: #fff; cursor: zoom-in; }
+#viewer.zoomed #viewer-pan { width: var(--room-w); height: var(--room-h); }
+#viewer.zoomed #viewer-image { width: max(200%, var(--room-h) * var(--ratio, 1) * 2); max-width: none; cursor: zoom-out; }
+
+/* ---------- Teléfono ---------- */
+@media (max-width: 600px) {
+  #game { padding-inline: 8px; }
+  #game nav { gap: 6px; }
+  #game nav button { padding-inline: clamp(4px, 2.2vw, 9px); }
+  #dialog-box { border-width: 18px; border-image-width: 18px; padding: 2px 4px 0; }
+  #text { --lines: 6; }
+  #library { padding-inline: 16px; }
+  #books { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+  #add { flex: 1 0 auto; }
+}
+
+@media (max-width: 385px) {
+  #game nav { gap: 4px; }
+  #game nav button { padding-inline: 4px; font-size: 17px; }
+}
+
+/* ---------- Tablet vertical ---------- */
+@media (min-width: 601px) and (max-width: 1100px) and (orientation: portrait) {
+  #text { --lines: 6; }
+  #game { padding: max(20px, env(safe-area-inset-top)) 24px max(28px, env(safe-area-inset-bottom)); }
+}
+
+/* ---------- Teléfono apaisado ---------- */
+@media (max-height: 500px) {
+  #text { --lines: 3; }
+  #game { gap: 8px; padding-block: 8px max(8px, env(safe-area-inset-bottom)); }
+  #dialog-box { border-width: 15px; border-image-width: 15px; padding: 0 6px; }
+  #speaker { margin-bottom: 2px; }
+  #dialog-box footer, #xp { margin-top: 4px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #game.ready #next { animation: none; }
+}

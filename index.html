@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b1030">
+  <meta name="description" content="Lee tus EPUB frase a frase, como los diálogos de un RPG pixel art.">
+  <title>RPG Reader</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8' shape-rendering='crispEdges'%3E%3Cpath fill='%23b23a48' d='M0 1h8v6H0z'/%3E%3Cpath fill='%23f7efd8' d='M1 2h2v4H1zM5 2h2v4H5z'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/src/style.css">
+</head>
+<body>
+  <canvas id="scene" width="320" height="180" aria-hidden="true"></canvas>
+
+  <main id="library">
+    <header>
+      <h1>RPG Reader</h1>
+      <button id="add" class="primary">Añadir EPUB</button>
+      <input id="file" type="file" accept=".epub,application/epub+zip" multiple hidden>
+    </header>
+    <p id="empty" class="panel" hidden>Tu inventario está vacío. Añade un EPUB o arrástralo hasta aquí para empezar.</p>
+    <ul id="books"></ul>
+    <p id="storage" hidden></p>
+  </main>
+
+  <main id="game" hidden>
+    <nav aria-label="Lectura">
+      <button id="exit">Salir</button>
+      <span class="gap"></span>
+      <button id="music" aria-label="Música" title="Música (M)" aria-pressed="true"><svg viewBox="0 0 9 9" width="18" height="18" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M3 0h6v7H8v1H6V7H5V6h1V5h2V2H4v6H3v1H1V8H0V7h1V6h2z"/><path id="music-off" d="M0 0h1v1h1v1h1v1h1v1h1v1h1v1h1v1h1v1h1v1H8V8H7V7H6V6H5V5H4V4H3V3H2V2H1V1H0z"/></svg></button>
+      <button id="auto" aria-pressed="false">Auto</button>
+      <button id="open-chapters">Capítulos</button>
+      <button id="open-settings">Ajustes</button>
+    </nav>
+    <div id="stage"></div>
+    <section id="dialog-box" class="panel">
+      <h2 id="speaker"></h2>
+      <div id="text"><p aria-hidden="true"><span id="shown"></span><span id="pending"></span></p><button id="see" hidden>Ver ilustración</button></div>
+      <p id="live" class="sr-only" aria-live="polite"></p>
+      <footer>
+        <button id="prev">◄ Atrás</button>
+        <span id="progress"></span>
+        <button id="next" aria-label="Siguiente">▼</button>
+      </footer>
+      <div id="xp" aria-hidden="true"><i></i></div>
+    </section>
+  </main>
+
+  <dialog id="chapters" class="panel" aria-labelledby="chapters-title">
+    <header><h2 id="chapters-title">Capítulos</h2><button data-close>Cerrar</button></header>
+    <ol id="chapter-list"></ol>
+  </dialog>
+
+  <dialog id="viewer" class="panel" aria-labelledby="viewer-title">
+    <header><h2 id="viewer-title"></h2><button data-close>Cerrar</button></header>
+    <p id="viewer-status" role="status"></p>
+    <div id="viewer-pan"><img id="viewer-image" alt="" referrerpolicy="no-referrer" hidden></div>
+  </dialog>
+
+  <dialog id="settings" class="panel" aria-labelledby="settings-title">
+    <header><h2 id="settings-title">Ajustes</h2><button data-close>Cerrar</button></header>
+    <form id="settings-form">
+      <label>Velocidad del texto
+        <select name="speed">
+          <option value="45">Lenta</option>
+          <option value="25">Normal</option>
+          <option value="12">Rápida</option>
+          <option value="0">Instantánea</option>
+        </select>
+      </label>
+      <label>Tamaño del texto
+        <select name="size">
+          <option value="22">Pequeño</option>
+          <option value="28">Mediano</option>
+          <option value="36">Grande</option>
+          <option value="46">Enorme</option>
+        </select>
+      </label>
+      <label>Escenario
+        <select name="scene">
+          <option value="auto">Cambia con cada capítulo</option>
+          <option value="noche">Noche</option>
+          <option value="atardecer">Atardecer</option>
+          <option value="alba">Alba</option>
+          <option value="nieve">Nieve</option>
+        </select>
+      </label>
+      <label class="check"><input type="checkbox" name="music"> Música</label>
+      <label class="check"><input type="checkbox" name="fire"> Crepitar de la hoguera</label>
+      <label class="check"><input type="checkbox" name="sound"> Sonido al escribir</label>
+      <label>Volumen de la música y la hoguera
+        <input type="range" name="volume" min="0" max="100" step="5">
+      </label>
+    </form>
+    <p class="hint">Clic, Espacio o → avanza. ← retrocede. C abre los capítulos. V abre la ilustración. M quita o pone la música.</p>
+  </dialog>
+
+  <div id="toast" class="panel" role="status" hidden></div>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
