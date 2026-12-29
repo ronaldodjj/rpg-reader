@@ -339,7 +339,7 @@ const mago = {
   faces: humanFaces,
 };
 
-/* ---------- Elfo: gorro largo de punto, barba corta verde azulada, hoja escrita y arpa ---------- */
+/* ---------- Elfo: duende pelirrojo con gorro de rayas, hoja escrita y arpa ---------- */
 const HARP = [
   '.oooo.....',
   'ogGgooo...',
@@ -357,31 +357,32 @@ const HARP = [
 const elfo = {
   colors: {
     o: '#14161c', e: '#14161c', M: '#7a3a34',
-    h: '#2f7078', H: '#57a39c', x: '#c8343c', y: '#f2b63a', Y: '#c98420', s: '#f8dcc8', S: '#dba992', // pelo, cuello, banda del gorro y piel
-    r: '#4a8a3c', R: '#2c5a30', l: '#7ab850', n: '#5a4636', N: '#3d2f28', k: '#2a1f1c', // túnica y calzas
-    f: '#e8b04a', F: '#c07a30', i: '#6b3a1e',                             // hoja de otoño escrita
+    h: '#cf5230', H: '#f08a50', s: '#fbe0cd', S: '#e0ab94', z: '#f2a8a0', v: '#7a4fc0', // pelo, piel, mejillas y ojos
+    x: '#d23a44', y: '#f2b63a', W: '#c9bfb4',                            // cuello, hebilla y borde del gorro
+    r: '#2fa055', R: '#1d6a42', l: '#74d078', n: '#5a4636', N: '#3d2f28', k: '#2a1f1c', // túnica y calzas
+    f: '#f2cc58', F: '#c8962e', i: '#6b3a1e',                             // hoja de otoño escrita
     g: '#b8683a', G: '#e0a060', w: '#f0ead8',                             // arpa
   },
   headTop: -5, headLeft: -6, lift: 6, // el gorro cae por detrás, hasta media espalda
   head: [
     '.............ooooo....',
-    '..........ooollrrroo..',
-    '.......ooollllrrrrrro.',
-    '.....ollllrrryryrryryo',
-    '....olllrrrrrryrrrryro',
-    '...ollrrrRrrryryrryryo',
-    '..ollrrRooRrrrrrrrrrro',
-    '..olrrRo.oyYyYyYyYyYyo',
-    '.ollrRo..oYyYyYyYyYyYo',
-    '.olrrRoo.oohhhhhssshoo',
-    '.olrRoosooohhsssssssho',
-    '.olrRo.osssohhhssshhso',
-    'olrrRo..ossSssesssesso',
-    'olrRo....oohssesssesso',
-    '.owwo....ohhhsssSShhho',
-    'owwwwo....ohHhhhhhHho.',
-    'owwwGo.....oohhhhhoo..',
-    '.owGo.................',
+    '..........ooowwrrroo..',
+    '.......oolllwwrrrrrro.',
+    '.....oowwllrwwrrrrrrro',
+    '....ollwwrrrrwwrrrrrro',
+    '...ollrrwRrrrrwwrrrrro',
+    '..owwrrooRrrrrrwwrrrro',
+    '..olwwRo.owwWwwwwWwwwo',
+    '.ollrRo..owWwwwWwwwWwo',
+    '.owwrRoo.oohHhhhhhhhoo',
+    '.olwwoosoohhhhshhshhho',
+    '.olrRo.osssohhsshsssho',
+    'owwrRo..ossohsesssesso',
+    'olwwo....oohhsvsssvsso',
+    '.owwo....ohhszssSSszso',
+    'owwwwo....ohhssssssso.',
+    'owwwWo.....oossssSoo..',
+    '.owWo.................',
     '..oo..................',
   ],
   body: [
