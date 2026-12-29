@@ -1,5 +1,5 @@
 /* El lugar de cada personaje. paint dibuja lo fijo, de atrás hacia delante; live, lo que se mueve en cada paso.
-   Las piezas comunes (cielo, montañas, suelo…) las presta scene.js. Rampas de color: de oscuro a claro. */
+   Las piezas comunes (cielo, montañas, suelo…) las presta scene.js; mood() da el cielo del capítulo. Rampas de color: de oscuro a claro. */
 export function createPlaces(kit) {
   const { put, dot, tone, noise, fbm, hash, dither, clamp, smooth, foliage, rock, hill, sky, mountains, ground, g, size } = kit;
   const TAU = Math.PI * 2;
@@ -65,68 +65,172 @@ export function createPlaces(kit) {
     }
   }
 
-  /* ---------- Lector: biblioteca entre los árboles. Conserva el bosque que cambia con cada capítulo ---------- */
-  const BOOKS = ['#a83a44', '#3f78b0', '#4a8f5c', '#c08a3a', '#7a4a90', '#c8b890', '#b05a34'];
-  const shelfAt = () => {
-    const { W } = size(), k = W > 260 ? 1 : .8;
-    return [{ x: Math.round(W > 260 ? W - 104 : W - 48), w: Math.round(44 * k), rows: 5 }, { x: Math.round(W * (W > 260 ? .19 : .1)), w: Math.round(27 * k), rows: 3 }];
-  };
-  // Cuerda tendida del árbol a la estantería, con farolillos
-  const rope = f => {
-    const { W } = size(), { hy } = g, end = shelfAt()[0].x + 3, x0 = W * .06, y0 = hy * .5, y1 = g.gy - 66;
-    return [x0 + (end - x0) * f, y0 + (y1 - y0) * f + Math.sin(f * Math.PI) * hy * .16];
-  };
-  const lanterns = () => [.3, .52, .74, .92].map(f => { const [x, y] = rope(f); return { x: Math.round(x) - 2, y: Math.round(y) + 3 }; });
-  const lector = {
-    forest: true,
-    paint(p) {
-      const { gy } = g, shade = p.sun && p.halo === '#ffe9ac' ? .08 : .24;
-      const tint = c => blend(c, p.base, shade), wood = ['#2a1712', '#5a3422', '#7e4e30'].map(tint);
-      for (const s of shelfAt()) {
-        const foot = gy + 9, high = s.rows * 13 + 3, top = foot - high;
-        framed(s.x, top, s.w, high, wood[0], tint('#140a0c'));
-        box(s.x - 2, top - 2, s.w + 4, 3, wood[2]);
-        box(s.x, top, 2, high, wood[1]); box(s.x + s.w - 2, top, 2, high, wood[1]);
-        for (let r = 0; r < s.rows; r++) {
-          const base = top + 13 * (r + 1);
-          box(s.x, base, s.w, 2, wood[2]); box(s.x, base + 2, s.w, 1, wood[1]);
-          for (let x = s.x + 3; x < s.x + s.w - 4;) {
-            const n = hash(x, r, 3), w = 2 + Math.floor(hash(x, r, 4) * 2.4), h = 6 + Math.floor(hash(x, r, 5) * 4);
-            if (n < .13) { x += 4; continue; } // hueco
-            const color = tint(BOOKS[Math.floor(n * 97) % BOOKS.length]);
-            box(x, base - h, w, h, color); box(x + w - 1, base - h, 1, h, blend(color, '#140a0c', .4));
-            box(x, base - h + 2, w, 1, blend(color, '#ffe0a0', .5));
-            x += w + (n > .8 ? 1 : 0);
-          }
+  /* ---------- Lector: biblioteca antigua llena de telarañas. Por el ventanal se ve el cielo de cada capítulo ---------- */
+  const BOOKS = ['#8c343c', '#3a6488', '#44744e', '#a07434', '#664278', '#a89a78', '#94502e', '#4a4650'];
+  const library = {
+    palette: {
+      stone: ['#120e18', '#221b26', '#352b36', '#4c3f46', '#6c5a58'], wood: ['#160c0e', '#2c1814', '#4a2a1c', '#6c4128', '#94603a'],
+      grass: ['#120e18', '#1e1822', '#2c2430', '#40343c'], dirt: ['#241a22', '#3c2a2a', '#5e4032', '#8c5c3a', '#c08648'],
+      rock: ['#1a1520', '#322a34', '#504450', '#7a6a68'], web: ['#4a4552', '#77717e', '#aaa4ac'], base: '#0c0810',
+    },
+    window() {
+      const { W } = size(), { hy, gy } = g, half = Math.round(clamp(W * .085, 15, 27));
+      return { x: Math.round(W * .56), half, top: Math.round(hy * .2), foot: gy - 17 };
+    },
+    // Medio ancho del arco ojival a la altura y
+    arch: (v, y) => y > v.top + v.half * 1.5 ? v.half : v.half * Math.pow(clamp((y - v.top) / (v.half * 1.5), 0, 1), .62),
+    // Tramos de estantería a los lados del ventanal, separados por columnas
+    bays() {
+      const { W } = size(), v = this.window(), w = Math.round(clamp(W * .13, 28, 46)), list = [];
+      for (let x = v.x - v.half - 16 - w; x > -w; x -= w + 8) list.push({ x, w });
+      for (let x = v.x + v.half + 16; x < W; x += w + 8) list.push({ x, w });
+      return list;
+    },
+    piles: () => [[g.fx + 36, g.fy + 4, 5], [g.fx + 52, g.fy + 8, 2], [g.fx - 90, g.fy + 8, 4]],
+    lamp() { const { W } = size(), { hy } = g; return { x: Math.round(W * .27), y: Math.round(hy * .72), w: Math.round(clamp(W * .06, 12, 19)) }; },
+    // Telaraña: radios desde (x, y) entre dos ángulos e hilos que se comban entre ellos
+    web(p, x, y, r, a0, a1, spokes) {
+      const at = (i, d) => { const a = a0 + (a1 - a0) * i / (spokes - 1), l = r * (.78 + hash(i, x, 40) * .3) * d; return [x + Math.cos(a) * l, y + Math.sin(a) * l]; };
+      for (let d = .2, n = 0; d < .98; d += .15, n++) for (let i = 0; i < spokes - 1; i++) {
+        if (hash(i, n, x) < .1) continue; // hilo roto
+        const [xa, ya] = at(i, d), [xb, yb] = at(i + 1, d), [xc, yc] = at(i + .5, d * .86), steps = Math.ceil(Math.hypot(xb - xa, yb - ya)) + 1;
+        for (let k = 0; k <= steps; k++) { const q = k / steps, u = 1 - q; put(xa * u * u + xc * 2 * u * q + xb * q * q, ya * u * u + yc * 2 * u * q + yb * q * q, p.web[n % 2]); }
+      }
+      for (let i = 0; i < spokes; i++) line(x, y, ...at(i, 1), p.web[i % 3 ? 1 : 2]);
+    },
+    // Hilos sueltos que cuelgan entre dos puntos
+    strand(p, x0, y0, x1, y1, sag) {
+      const n = Math.ceil(Math.abs(x1 - x0) + Math.abs(y1 - y0));
+      for (let i = 0; i <= n; i++) { const f = i / n; put(x0 + (x1 - x0) * f, y0 + (y1 - y0) * f + Math.sin(f * Math.PI) * sag, p.web[i % 5 ? 1 : 0]); }
+    },
+    shelf(p, x, top, w, foot) {
+      const dark = p.wood[0], dim = (c, X, Y) => blend(c, dark, clamp(.16 + Math.hypot((X - g.fx) / (size().W * .75), (Y - g.fy) / (g.gy * 1.15)) * .62, 0, .78));
+      box(x, top, w, foot - top, dark);
+      for (let base = foot - 4, row = 0; base > top + 8; base -= 13, row++) {
+        for (let i = 0; i < w; i++) { put(x + i, base, dim(p.wood[4], x + i, base)); put(x + i, base + 1, dim(p.wood[3], x + i, base)); put(x + i, base + 2, p.wood[1]); }
+        for (let bx = x + 1; bx < x + w - 3;) {
+          const n = hash(bx, row, 3), bw = 2 + Math.floor(hash(bx, row, 4) * 2.5), h = 6 + Math.floor(hash(bx, row, 5) * 4), lean = n > .9 ? .35 : 0;
+          if (n < .16) { bx += 3 + Math.floor(n * 40); continue; } // faltan libros
+          const color = dim(BOOKS[Math.floor(n * 997) % BOOKS.length], bx, base), edge = blend(color, dark, .5), gilt = blend(color, '#d8b070', .4);
+          for (let j = 1; j <= h; j++) for (let i = 0; i < bw && bx + i + lean * j < x + w; i++) put(bx + i + lean * j, base - j, i === bw - 1 ? edge : j === h - 1 || j === 3 ? gilt : color);
+          if (hash(bx, row, 6) > .5) for (let i = 0; i < bw; i++) put(bx + i + lean * h, base - h - 1, dim(p.web[1], bx, base)); // polvo
+          bx += bw + (lean ? 4 : 0);
         }
-        // Musgo que ha ido ganando la madera
-        for (let i = -2; i < s.w + 2; i++) for (let j = 0; j < noise((s.x + i) / 3, 2, 9) * 7 - 2; j++) put(s.x + i, top - 2 + j, p.grass[3 - (j > 1 ? 1 : 0)]);
       }
-      // Pilas de libros en el claro
-      for (const [x, y, n] of [[g.fx + 36, g.fy + 4, 4], [g.fx + 51, g.fy + 7, 2], [g.fx - 88, g.fy + 8, 3]]) for (let i = 0; i < n; i++) {
-        const w = 13 - i % 2 * 2, bx = x + Math.floor(hash(x, i, 8) * 3), by = y - i * 4;
-        framed(bx, by, w, 3, tint(BOOKS[(i * 3 + x) % BOOKS.length]), '#140a0c'); box(bx + 1, by + 1, w - 1, 1, tint('#f3ead2'));
+      box(x - 1, top - 3, w + 2, 3, p.wood[2]); box(x - 1, top - 3, w + 2, 1, p.wood[3]);
+    },
+    floor(p) {
+      const { W, H } = size(), { gy, fx, fy } = g;
+      for (let y = gy - 3; y < H; y++) {
+        const f = (y - gy + 3) / (H - gy + 3), depth = Math.sqrt(f) * 5.4, row = Math.floor(depth), zoom = .45 + f * .9;
+        for (let x = 0; x < W; x++) {
+          const u = (x - fx) / zoom / 26 + row % 2 * .5, joint = depth - row < .1 + .05 * (1 - f) || u - Math.floor(u) < .045 / zoom;
+          const light = 1 - Math.hypot((x - fx) / Math.min(W * .56, 150), (y - fy) / ((H - gy) * .95));
+          const v = clamp(.17 + Math.max(0, light) * .6 + (hash(Math.floor(u), row, 9) - .5) * .16 + (noise(x / 5, y / 2, 10) - .5) * .28 - (joint ? .26 : 0), 0, 1);
+          put(x, y, dither(x, y) < (f - .76) * 3.6 ? p.base : tone(p.dirt, v, x, y, .5));
+        }
       }
-      for (let i = 0; i < 260; i++) put(...rope(i / 260), '#1a0e12');
+    },
+    paint(p) {
+      const { W } = size(), { hy, gy } = g, m = kit.mood(), v = this.window();
+      wall(0, W, () => 0, gy, p.stone.slice(0, 4));
+      // Ventanal con el cielo del capítulo
+      for (let y = v.top - 4; y <= v.foot + 3; y++) for (let i = -v.half - 4; i <= v.half + 4; i++) {
+        const w = this.arch(v, y), outer = this.arch({ ...v, top: v.top - 4, half: v.half + 4 }, y), a = Math.abs(i);
+        if (a > outer) continue;
+        if (a > w || y > v.foot) { put(v.x + i, y, a > outer - 1.5 ? p.stone[4] : p.stone[3]); continue; }
+        const f = (y - v.top) / (v.foot - v.top), ridge = v.foot - 9 - fbm((v.x + i) / 9, 2, 7) * 17;
+        const orb = Math.hypot(i - v.half * .35, y - v.top - (v.foot - v.top) * (m.sun ? .64 : .36)), pane = hash(Math.floor((i + 60) / 7), Math.floor((y - v.top) / 9), 8);
+        let color = tone(m.sky, clamp(.15 + f * .8 + (fbm((v.x + i) / 14, y / 4, 9) - .5) * .3, 0, 1), i, y, .8);
+        if (orb < 6) color = m.orb; else if (orb < 8 && dither(i, y) > .4) color = m.halo;
+        if (y > ridge) color = m.mountain[y > ridge + 6 ? 0 : 1];
+        if (pane < .05) color = p.base; // cristal roto
+        if (i === 0 || (i + 60) % 7 === 4 && v.half > 20 && a > 2 || (y - v.top) % 9 === 8) color = '#1c141c';
+        put(v.x + i, y, color);
+      }
+      box(v.x - v.half - 7, v.foot + 3, v.half * 2 + 15, 3, p.stone[4]); box(v.x - v.half - 5, v.foot + 6, v.half * 2 + 11, 2, p.stone[2]);
+      // Estanterías hasta el techo y columnas
+      const top = Math.round(hy * .16), foot = gy + 3, bays = this.bays();
+      for (const b of bays) this.shelf(p, b.x, top, b.w, foot);
+      for (const b of bays) for (const x of [b.x - 8, b.x + b.w]) for (let y = 0; y < foot; y++) for (let i = 0; i < 8; i++) {
+        const ring = y > foot - 6 || y > top - 6 && y < top;
+        put(x + i, y, tone(p.wood, clamp(.3 + (x < g.fx ? i : 7 - i) * .05 + (ring ? .2 : 0) + (i === 2 || i === 5 ? -.18 : 0) + (noise(x + i, y / 7, 11) - .5) * .3 - (1 - y / foot) * .16, 0, 1), i, y, .3));
+      }
+      for (let y = 0; y < top - 5; y++) for (let x = 0; x < W; x++) if (y % 11 < 6) put(x, y, tone(p.wood, .12 + (y % 11 === 0 ? .2 : 0) + noise(x / 9, y, 12) * .16, x, y, .4)); // vigas
+      this.floor(p);
+      // Escalera de mano
+      const lad = bays.find(b => b.x > v.x), lx = lad.x + lad.w * .3, high = (foot - top) * .72;
+      for (let j = 0; j < high; j++) { const x = lx + 12 * j / high; for (const d of [0, 11]) { box(x + d - 1, foot + 6 - j, 4, 1, p.wood[0]); box(x + d, foot + 6 - j, 2, 1, p.wood[4]); } if (j % 9 === 6) box(x + 2, foot + 6 - j, 9, 2, p.wood[3]); }
+      // Montones de libros, alguno abierto por el suelo, y hojas sueltas
+      for (const [x, y, n] of this.piles()) for (let i = 0; i < n; i++) {
+        const w = 14 - i % 2 * 2, bx = x + Math.floor(hash(x, i, 8) * 3), by = y - i * 4;
+        framed(bx, by, w, 3, BOOKS[(i * 3 + n) % BOOKS.length], p.base); box(bx + 1, by + 1, w - 1, 1, '#d8ccac');
+      }
+      for (const [x, y] of [[g.fx + 24, g.fy + 13], [g.fx - 68, g.fy + 15]]) { framed(x, y, 13, 3, '#d8ccac', p.base); box(x + 6, y, 1, 3, '#8a7a60'); box(x + 1, y + 1, 4, 1, '#8a7a60'); box(x + 8, y + 1, 4, 1, '#8a7a60'); }
+      for (let i = 0; i < 7; i++) { const x = W * hash(i, 1, 13), y = gy + 5 + hash(i, 2, 13) * 14; if (Math.abs(x - g.fx + 22) > 62) { box(x, y, 6, 2, '#a89c84'); box(x + 1, y, 3, 1, '#6c6256'); } }
+      // Globo terráqueo
+      const ox = Math.round(g.fx + 94), oy = g.fy - 8;
+      if (ox < W - 10) {
+        for (let y = -8; y <= 8; y++) for (let x = -8; x <= 8; x++) { const d = Math.hypot(x, y); if (d < 8.4) put(ox + x, oy + y, d > 7.2 ? '#8a6434' : noise((x + 9) / 4, (y + 9) / 4, 14) > .52 ? blend('#a08850', p.base, clamp((x + y) / 26 + .2, 0, .6)) : blend('#3c6470', p.base, clamp((x + y) / 26 + .2, 0, .6))); }
+        box(ox - 1, oy + 9, 3, 5, p.wood[3]); box(ox - 6, oy + 14, 13, 2, p.wood[3]); box(ox - 7, oy + 16, 15, 1, p.wood[0]);
+      }
+      // Lámpara de hierro
+      const l = this.lamp();
+      line(l.x, 0, l.x, l.y - 9, '#5a5058'); line(l.x, l.y - 9, l.x - l.w, l.y, '#5a5058'); line(l.x, l.y - 9, l.x + l.w, l.y, '#5a5058');
+      box(l.x - l.w - 1, l.y, l.w * 2 + 3, 3, p.base); box(l.x - l.w, l.y, l.w * 2 + 1, 1, '#6c5f64');
+      // Telarañas: rincones, estantes, ventanal, lámpara, escalera, globo y libros
+      const big = Math.round(clamp(hy * .8, 42, 74));
+      this.web(p, 0, Math.round(hy * .14), big, -.05, Math.PI / 2, 8);
+      this.web(p, W - 1, Math.round(hy * .14), big, Math.PI / 2, Math.PI + .05, 8);
+      this.web(p, v.x - v.half - 6, v.top + 2, v.half * 1.15, .1, 1.5, 5);
+      this.web(p, v.x + v.half + 6, v.foot + 2, v.half * 1.1, Math.PI + .1, Math.PI * 1.5, 5);
+      this.web(p, 0, foot + 4, 30, -Math.PI / 2, 0, 5);
+      this.web(p, W - 1, foot + 6, 32, Math.PI, Math.PI * 1.5, 6);
+      bays.forEach((b, i) => {
+        const y = top + 13 * (2 + Math.floor(hash(i, 1, 16) * 4)), left = hash(i, 2, 16) > .5;
+        this.web(p, left ? b.x : b.x + b.w - 1, y, 19 + hash(i, 3, 16) * 9, left ? 0 : Math.PI / 2, left ? Math.PI / 2 : Math.PI, 5);
+        this.strand(p, b.x, y + 24, b.x + b.w, y + 18 + hash(i, 4, 16) * 14, 7);
+      });
+      this.strand(p, l.x - l.w, l.y + 2, l.x + l.w, l.y + 2, 8); this.strand(p, l.x - l.w, l.y + 2, l.x + 2, l.y + 2, 5); this.strand(p, l.x + l.w, l.y, v.x - v.half - 4, v.top + 22, 13);
+      this.web(p, l.x, l.y - 8, 13, .7, 2.45, 5);
+      this.strand(p, lx + 4, foot - high * .3, lx + 18, foot - high * .38, 5);
+      for (const [x, y, n] of this.piles()) this.strand(p, x - 4, y + 3, x + 2, y - n * 4 + 4, 2);
+      if (ox < W - 10) { this.strand(p, ox - 7, oy - 3, ox - 5, oy + 14, 0); this.strand(p, ox - 7, oy - 2, ox + 6, oy + 6, 4); }
+    },
+    spider(x, y, s, t) {
+      const c = '#07050a', k = t % 4 < 2 ? 1 : 0;
+      dot(x - s, y - s, c, s * 2 + 1, s * 2); dot(x - 1, y + s, c, 3, 2);
+      for (const d of [-1, 1]) for (let i = 0; i < 3; i++) { const X = x + d * (s + 1), Y = y - s + i * 2; dot(X, Y, c); dot(X + d, Y - 1 + (i + k) % 2, c); dot(X + d * 2, Y + (i + k) % 2, c); }
+      dot(x - 1, y + s + 1, '#d83a2c'); dot(x + 1, y + s + 1, '#d83a2c');
+    },
+    candle(x, y, h, t, i) {
+      const f = Math.sin(t * .5 + i * 2.1) > 0 ? 1 : 0;
+      glow(x + 1, y - h - 2, 11, '255,186,90', .045 + f * .012);
+      dot(x - 1, y - h, '#1a1018', 5, h + 1); dot(x, y - h, '#d8caa8', 3, h); dot(x, y - h + 1, '#f4ecd0', 1, h - 1);
+      dot(x, y - h - 3, '#f7a83b', 3, 3); dot(x + 1, y - h - 4 - f, '#ffd878', 1, 4 + f); dot(x + 1, y - h - 1, '#fff8d8');
     },
     live(p, t) {
-      const { W } = size(), { hy, gy } = g;
-      lanterns().forEach((l, i) => {
-        const f = .8 + Math.sin(t * .35 + i * 2) * .2;
-        glow(l.x + 2, l.y + 5, 13, '255,196,96', .1 * f);
-        dot(l.x - 1, l.y, '#2a1712', 7, 10); dot(l.x + 1, l.y - 2, '#2a1712', 3, 2);
-        dot(l.x, l.y + 2, '#f7a83b', 5, 6); dot(l.x + 1, l.y + 3, '#ffe28a', 3, 4); dot(l.x + 2, l.y + 4, '#fff8d8', 1, 2);
-      });
-      for (let i = 0; i < 14; i++) { // luciérnagas
-        const on = Math.sin(t * .14 + i * 2.7);
-        if (on < 0) continue;
-        const x = hash(i, 1, 60) * W + Math.sin(t * .05 + i) * 9, y = hy * .8 + hash(i, 2, 60) * (gy - hy * .7) + Math.cos(t * .07 + i * 2) * 5;
-        glow(x, y, 3, '230,240,110', .13 * on); dot(x, y, on > .5 ? '#f4f7a0' : '#a8b858');
+      const { W } = size(), { gy, hy } = g, m = kit.mood(), v = this.window(), rgb = hex(m.halo).join(',');
+      if (m.snow) for (let i = 0; i < 16; i++) { // nieva al otro lado del cristal
+        const y = v.top + 4 + (hash(i, 1, 17) * 90 + t * (.4 + i % 3 * .2)) % (v.foot - v.top - 6), x = (hash(i, 2, 17) * 2 - 1) * (this.arch(v, y) - 2);
+        dot(v.x + x, y, '#ffffff');
       }
-      for (let i = 0; i < 5; i++) { // hojas que caen
-        const life = (t * .5 + i * 41) % 190, y = life * .8;
-        if (y < gy + 14) dot(W * (.1 + i * .19) + Math.sin(life * .09 + i) * 11, y, p.leaf[3], Math.sin(life * .2) > 0 ? 2 : 1, 1);
+      // Haz de luz que entra por el ventanal, con el polvo flotando
+      for (let y = v.top + 14; y < gy + 16; y += 2) { const k = (y - v.top) / (gy - v.top), w = v.half * (.9 + k * .5); dot(v.x - w - k * k * W * .16, y, `rgba(${rgb},${.075 * (1 - k * .55)})`, w * 1.9, 2); }
+      for (let i = 0; i < 34; i++) {
+        const k = (hash(i, 1, 18) + t * (.0006 + i % 4 * .0003)) % 1, x = v.x + (hash(i, 2, 18) * 2 - 1.3) * v.half * 1.7 - k * W * .13 + Math.sin(t * .04 + i) * 5;
+        dot(x, v.top + 10 + k * (gy - v.top), `rgba(255,240,210,${.15 + .35 * Math.abs(Math.sin(t * .05 + i * 1.7))})`);
       }
+      // Velas: en la lámpara y sobre los libros
+      const l = this.lamp();
+      [-1, 0, 1].forEach((d, i) => this.candle(l.x - 1 + d * (l.w - 2), l.y, i === 1 ? 4 : 6, t, i));
+      this.piles().forEach(([x, y, n], i) => { if (i !== 1) this.candle(x + 5, y - n * 4 + 2, 5 + i, t, i + 4); });
+      // Una araña baja y sube por su hilo; otra pasea por la telaraña del rincón
+      const drop = hy * (.62 + Math.sin(t * .022) * .3), ax = Math.round(W * .86);
+      for (let y = Math.round(hy * .1); y < drop; y += 1) dot(ax, y, 'rgba(190,184,196,.45)');
+      this.spider(ax, Math.round(drop), 2, Math.abs(Math.cos(t * .022)) > .25 ? t : 0);
+      const walk = (t % 260) / 260 * TAU, moving = Math.floor(t / 34) % 2;
+      this.spider(Math.round(20 + Math.cos(walk) * 9), Math.round(hy * .42 + Math.sin(walk) * 11), 1, moving ? t : 0);
     },
   };
 
@@ -134,7 +238,7 @@ export function createPlaces(kit) {
   const ruins = {
     palette: {
       sky: ['#100e18', '#181420', '#221a28', '#2e2230', '#402a36', '#56343a', '#70423c', '#8c563e', '#a86e44', '#c08a50'],
-      cloud: ['#2a2030', '#3c2a36', '#5a3a3c'], orb: '#0a0810', halo: '#ffb868', sun: false, moon: null,
+      cloud: ['#2a2030', '#3c2a36', '#5a3a3c'], orb: '#0a0810', halo: '#ffb868', sun: false,
       mountain: ['#1c1824', '#262030', '#382c38', '#544040'], hill: ['#1a1722', '#14121c'],
       stone: ['#16141e', '#2a2833', '#403d48', '#5e5860', '#84766e'],
       leaf: ['#12101a', '#1c1822', '#2a242c', '#3c3436'], bark: ['#14101a', '#2a2228', '#44363a', '#6a504a'],
@@ -200,7 +304,7 @@ export function createPlaces(kit) {
   const graves = {
     palette: {
       sky: ['#0a0716', '#100b20', '#180f2a', '#221434', '#30193c', '#421f42', '#582844', '#703444', '#8a4444', '#a45a48'],
-      cloud: ['#1e1230', '#321a3a', '#54283f'], orb: '#e8906a', halo: '#a83c3c', sun: false, moon: null,
+      cloud: ['#1e1230', '#321a3a', '#54283f'], orb: '#e8906a', halo: '#a83c3c', sun: false,
       mountain: ['#150e26', '#1c1230', '#2a1a3a', '#402444'], hill: ['#170f28', '#100b1e'],
       stone: ['#151222', '#2a2738', '#44424f', '#66646a', '#8c867e'],
       leaf: ['#0c0916', '#14101e', '#1e1a26', '#2c2830'], bark: ['#0b0814', '#171020', '#2a1c2a', '#4e3030'],
@@ -292,7 +396,7 @@ export function createPlaces(kit) {
   const cave = {
     palette: {
       sky: ['#070a18', '#0b1022', '#10172e', '#16203a', '#1d2b48', '#263a58', '#2f4c68', '#3a6078', '#4a7c8c', '#62a0a4'],
-      cloud: ['#10172e', '#16203a', '#1d2b48'], orb: '#c8fff4', halo: '#6ae4dc', sun: false, moon: null,
+      cloud: ['#10172e', '#16203a', '#1d2b48'], orb: '#c8fff4', halo: '#6ae4dc', sun: false,
       mountain: ['#0c1224', '#141c34', '#202c48', '#34486a'], hill: ['#0e1528', '#0a1020'],
       crystal: ['#174a68', '#23809a', '#3cb8c0', '#7ce8dc', '#dcfff6'],
       leaf: ['#0a0e1c', '#101828', '#182638', '#24384c'], bark: ['#0a0c18', '#161a2c', '#262c44', '#3c4664'],
@@ -370,7 +474,7 @@ export function createPlaces(kit) {
     sunAt: .4,
     palette: {
       sky: ['#2c2a5e', '#443470', '#643f7c', '#8a4c80', '#b45c7a', '#d8736c', '#f0925e', '#fab35e', '#ffd06c', '#ffe794'],
-      cloud: ['#9a5486', '#dc7c78', '#ffb47c'], orb: '#fff2b0', halo: '#ffd878', sun: true, moon: null,
+      cloud: ['#9a5486', '#dc7c78', '#ffb47c'], orb: '#fff2b0', halo: '#ffd878', sun: true,
       mountain: ['#4a3a70', '#5e4478', '#8a567c', '#c87c78'], hill: ['#4c3a68', '#382c54'],
       sea: ['#2c2c60', '#3c3a74', '#5c4a84', '#94608a', '#d88478', '#ffc87c'],
       leaf: ['#1c2438', '#2c3a44', '#4a5644', '#86804c'], bark: ['#2a1a26', '#4c2e2c', '#7a4a34', '#ac7444'],
@@ -452,7 +556,7 @@ export function createPlaces(kit) {
     sunAt: .47,
     palette: {
       sky: ['#3c62a8', '#4c78b8', '#648fc6', '#82a8d2', '#a4bfda', '#c6cfdc', '#e4d2d0', '#f8d2b8', '#ffdca4', '#fff0c0'],
-      cloud: ['#c4c4dc', '#f0d4d4', '#fff6ec'], orb: '#fffbe0', halo: '#ffe9ac', sun: true, moon: null,
+      cloud: ['#c4c4dc', '#f0d4d4', '#fff6ec'], orb: '#fffbe0', halo: '#ffe9ac', sun: true,
       mountain: ['#46587e', '#5e7092', '#8290a8', '#b0b0b4'], hill: ['#6a8c74', '#4c7a54'],
       snow: ['#8ea4c8', '#b8cae2', '#e4ecf6', '#ffffff'],
       leaf: ['#24402c', '#3a6038', '#5c8440', '#a0ac54'], bark: ['#3a2a28', '#5e4432', '#8a6844', '#bc9460'],
@@ -532,5 +636,5 @@ export function createPlaces(kit) {
     },
   };
 
-  return { lector, caballero: ruins, esqueleto: graves, mago: cave, rey: camp, llama: highland };
+  return { lector: library, caballero: ruins, esqueleto: graves, mago: cave, rey: camp, llama: highland };
 }
