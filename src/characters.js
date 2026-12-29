@@ -250,7 +250,7 @@ const mago = {
   colors: {
     o: '#160f20', e: '#160f20', M: '#5a2430',
     h: '#7a2f62', H: '#a34a80', y: '#d98a4a', Y: '#ffd08a',             // sombrero y cinta de cobre
-    s: '#9a6242', S: '#754630', b: '#d8d2cc', B: '#a9a2a6',             // piel y barba corta
+    s: '#f4cdb0', S: '#d49c80', b: '#c9c5cc', B: '#9691a0',             // piel y barba corta
     r: '#7a2f62', R: '#521d46', l: '#a34a80', n: '#65275a', N: '#451a40',
     g: '#2f6b58', G: '#1f4a40', p: '#f3ead2', P: '#cbb894',             // grimorio
     t: '#8a6a48', T: '#5a4230', c: '#5fe0d8', C: '#2f8fb0', w: '#e6fffa', // bastón y cristal
@@ -358,8 +358,8 @@ const elfo = {
   colors: {
     o: '#14161c', e: '#14161c', M: '#7a3a34',
     h: '#2f7078', H: '#57a39c', y: '#e08a5a', s: '#d9a878', S: '#b07c54', // melena, diadema y piel
-    r: '#c99a3a', R: '#8f6426', l: '#e8c466', n: '#5a4636', N: '#3d2f28', k: '#2a1f1c', // túnica y calzas
-    f: '#8fbf5a', F: '#5f8f42', i: '#35562c',                             // hoja escrita
+    r: '#4a8a3c', R: '#2c5a30', l: '#7ab850', n: '#5a4636', N: '#3d2f28', k: '#2a1f1c', // túnica y calzas
+    f: '#e8b04a', F: '#c07a30', i: '#6b3a1e',                             // hoja de otoño escrita
     g: '#b8683a', G: '#e0a060', w: '#f0ead8',                             // arpa
   },
   lift: 1,
