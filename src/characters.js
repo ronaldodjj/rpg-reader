@@ -339,7 +339,7 @@ const mago = {
   faces: humanFaces,
 };
 
-/* ---------- Elfo: melena verde azulada, hoja escrita y arpa ---------- */
+/* ---------- Elfo: gorro de hojas con bayas, melena verde azulada, hoja escrita y arpa ---------- */
 const HARP = [
   '.oooo.....',
   'ogGgooo...',
@@ -357,18 +357,23 @@ const HARP = [
 const elfo = {
   colors: {
     o: '#14161c', e: '#14161c', M: '#7a3a34',
-    h: '#2f7078', H: '#57a39c', y: '#e08a5a', s: '#d9a878', S: '#b07c54', // melena, diadema y piel
+    h: '#2f7078', H: '#57a39c', y: '#e08a5a', s: '#d9a878', S: '#b07c54', // melena, cinta y piel
+    x: '#d8404a',                                                       // bayas del gorro
     r: '#4a8a3c', R: '#2c5a30', l: '#7ab850', n: '#5a4636', N: '#3d2f28', k: '#2a1f1c', // túnica y calzas
     f: '#e8b04a', F: '#c07a30', i: '#6b3a1e',                             // hoja de otoño escrita
     g: '#b8683a', G: '#e0a060', w: '#f0ead8',                             // arpa
   },
-  lift: 1,
+  headTop: -4, lift: 5,
   head: [
-    '......oooooooo........',
-    '.....ohhHHHhhho.......',
-    '....ohhHHhhhhhho......',
-    '....ohhyyyyyyyho......',
-    'oo..ohhhhhssshho......',
+    '..........ooo.........',
+    '.........olro.........',
+    '......oooRooo.........',
+    '....oolllrrrroo.......',
+    '...ollrrlrrrrrRo......',
+    '..olrrRrrrRrrrRro.....',
+    '..orxxrrRrrrRrrRo.....',
+    '..oRxRoRRRoRRRoRo.....',
+    'oo.oohhhhhssshoo......',
     'osooohhsssssssho......',
     '.osssohsssssssso......',
     '..ossSssesssesso......',
@@ -427,7 +432,7 @@ const elfo = {
   // Toca el arpa y las notas suben
   useItem({ px, rows, arm }, f) {
     const { k, reach } = useSteps(f), x = mix(25, 14, k), y = mix(13, 8, k), playing = f > 10 && f < 30;
-    rows(elfo.head, 0, 0, 0);
+    rows(elfo.head, elfo.headTop, 0, 0);
     if (playing) humanFaces.cerrados({ px }, 0, 0);
     rows(HARP, y, x, 0);
     const pluck = playing ? Math.round(Math.sin(f * 1.1) * 2) : 0;
