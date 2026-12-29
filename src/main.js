@@ -10,24 +10,25 @@ const game = $('game'), library = $('library');
 /* ---------- Ajustes ---------- */
 const settings = {
   speed: matchMedia('(prefers-reduced-motion: reduce)').matches ? '0' : '25',
-  size: '28', scene: 'auto', sound: true, music: true, fire: true, volume: '50', ...Store.settings(),
+  size: '28', character: 'lector', scene: 'auto', sound: true, music: true, fire: true, volume: '50', ...Store.settings(),
 };
 
 function applySettings() {
   $('music').setAttribute('aria-pressed', settings.music);
   Music.configure({ music: settings.music, fire: settings.fire, volume: Number(settings.volume) });
   document.documentElement.style.setProperty('--text-scale', settings.size / 28);
+  Scene.character(settings.character);
   if (book) { paintScene(true); fitScene(); }
 }
 
 function setupSettings() {
   const form = $('settings-form').elements;
-  for (const key of ['speed', 'size', 'scene']) form[key].value = settings[key];
+  for (const key of ['speed', 'size', 'character', 'scene']) form[key].value = settings[key];
   form.volume.value = settings.volume;
   for (const key of ['sound', 'music', 'fire']) form[key].checked = settings[key];
   $('settings-form').addEventListener('change', () => {
     const resized = settings.size !== form.size.value;
-    for (const key of ['speed', 'size', 'scene']) settings[key] = form[key].value || settings[key];
+    for (const key of ['speed', 'size', 'character', 'scene']) settings[key] = form[key].value || settings[key];
     settings.volume = form.volume.value;
     for (const key of ['sound', 'music', 'fire']) settings[key] = form[key].checked;
     Store.setSettings(settings);
