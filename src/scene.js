@@ -367,7 +367,8 @@ export const Scene = (() => {
 
   return {
     NAMES,
-    // El lector reacciona: 'pagina', 'celebrar', 'taza', 'fuego', 'estirar'. Sin nombre, solo se despierta.
+    character(name) { if (reader.character(name) && W) draw(); },
+    // El personaje reacciona: 'pagina', 'celebrar', 'objeto', 'fuego', 'estirar'. Sin nombre, solo se despierta.
     react(action) { if (!still.matches && !canvas.hidden) reader.react(action, t); },
     init(element) {
       canvas = element;
