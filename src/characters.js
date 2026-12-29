@@ -344,69 +344,87 @@ const mago = {
   faces: humanFaces,
 };
 
-/* ---------- Guerrero esqueleto: yelmo agrietado con cresta y capa raída, con los objetos del caballero ---------- */
+/* ---------- Osario, guerrero esqueleto: yelmo con un cuerno partido, mortaja y una brasa en el pecho ---------- */
+const OLD_SKULL = [
+  '..ooooo...',
+  '.oHHHHHoo.',
+  'oHHHHoHHho',
+  'oHkkHHkkho',
+  'oHkkHHkkho',
+  'ohHHkkHHho',
+  '.ohHHHHho.',
+  '..okHkHo..',
+  '..ooooo...',
+];
 const esqueleto = {
   colors: {
-    o: '#15101a', k: '#241a26', e: '#ffb13a', E: '#7a4420',
-    H: '#ece2c6', h: '#b5a684', r: '#d8ccac', s: '#ece2c6',             // hueso, también brazos y manos
-    m: '#9a6a3c', D: '#5e3c28', L: '#c99a5c',                           // yelmo, cinturón y botas de bronce
-    x: '#b8433a', X: '#742832',                                         // capa y lacre
+    o: '#0c0810', k: '#1a0e18', e: '#ff4a2a', E: '#5a1a1a',
+    H: '#d2c6a4', h: '#84765c', r: '#a99c7c', s: '#d2c6a4',             // hueso viejo, también brazos y manos
+    m: '#3c3a48', D: '#24222e', L: '#6a6878', n: '#8a7a68', N: '#544840', // hierro negro y cuernos
+    x: '#5a2036', X: '#2c1220', f: '#e8501e', F: '#ffc04a',             // mortaja y brasa
     p: '#ecd9a8', P: '#b8955c', i: '#8a6238',                           // pergamino
     b: '#c9d4da', B: '#7d8a99', t: '#6b4428', g: '#a8803a', y: '#d2a03c', // espada
   },
-  headTop: -4, lift: 5,
+  headTop: -3, lift: 5,
   head: [
-    '...ooooooooo..........',
-    '..oxxXxxXxxxo.........',
-    '..oXxooooooxo.........',
-    '..oXoomLLLmmoo........',
-    '...ommLLmmmmmmo.......',
-    '...oDmmmmmommmmo......',
-    '...oDDmmmommmmmo......',
-    '..oDDDDDDDoDDDDDo.....',
-    '...ohhHHHHDDHHHo......',
-    '...ohhHHHHDDHHHo......',
-    '...ohhHkkkHHkkko......',
-    '...ohhHkekHHkeko......',
-    '...oohHkkkHHkkho......',
-    '....oohHHHkHHHo.......',
-    '.....ohHHHHHHHo.......',
-    '.....ohkHkHkHko.......',
-    '.....oohhhhhhoo.......',
+    '..oo..................',
+    '.onno.................',
+    '.onNo.................',
+    '.oNnno.oooooo..ooo....',
+    '..oNnnoLLmmmmooNno....',
+    '...ooNmLmmmmmmNNo.....',
+    '...oDmmmmmommmmDo.....',
+    '...oDDDDDDoDDDDDo.....',
+    '...ohhHHoHHHHHHo......',
+    '...ohkkkkHHkkkko......',
+    '...ohkkekHHkekko......',
+    '...ohkkkkHHkkkko......',
+    '...oohkkHkkHkkho......',
+    '....ohHHHkkHHHHo......',
+    '....ohHkHkHkHkHo......',
+    '....okkHkHkHkHko......',
+    '.....ohHhHhHhho.......',
+    '......oooooooo........',
   ],
   body: [
-    '..oxxxxxxxxxoo........',
-    '..oXxxXxxxxxxxo.......',
-    '.oXxoXXxxXXxoko.......',
-    '.oXxokHHHkHHHko.......',
-    '.oXxokkkhkkkkko.......',
-    '.oXxokHHHkHHHko.......',
-    '.oXXokkkhkkkko........',
+    '..oXXXXXXXXXXXoo......',
+    '.oXxXXxXXxXXxXXo......',
+    '.oXxoXokXokXokoo......',
+    '.oXxohHHHkHHHHho......',
+    '.oXXokkfffkkkko.......',
+    '.oXxohHfFfHHHho.......',
+    '.oXXokkfffkkko........',
     '.oXXoDmmmyymDooo......',
-    'oXXXo.oDmDoHHHHHoo....',
-    'oXXo..oHHHHhhhhhHHoo..',
-    'oXo..oHHhooooHHHHooko.',
-    '.o...ohhHHHHHHhhoDmmmo',
+    'oXXXo.oDmDohHHHHoo....',
+    'oXoXo.ohHHHhhhhhHHoo..',
+    'oo.Xo.ohHhooooHHHhookk',
+    '.o.o..ohhHHhHHhhokkkko',
     '......oooooooooooooooo',
   ],
   reading: (kit, dy) => readScroll(kit, dy, esqueleto),
   turnPage: caballero.turnPage,
   closedText: caballero.closedText,
   openText: caballero.openText,
-  restingItem: caballero.restingItem,
-  useItem(kit, f) { sharpen(kit, f, esqueleto); },
-  // Las brasas de los ojos se apagan, se avivan o brincan
+  // A su espalda, los restos de otro
+  remains({ px, rows }) {
+    px(-12, 24, SHADOW, 10, 2);
+    rows(OLD_SKULL, 16, -12, 0);
+  },
+  restingItem(kit, t) { esqueleto.remains(kit); caballero.restingItem(kit, t); },
+  useItem(kit, f) { esqueleto.remains(kit); sharpen(kit, f, esqueleto); },
+  // Las pupilas de fuego se apagan, se avivan o brincan
   faces: {
-    cerrados({ px }, dx, dy) { for (const x of [8, 13]) px(x + dx, 7 + dy, 'E'); },
-    feliz({ px }, dx, dy) { for (const x of [8, 13]) { px(x + dx, 7 + dy, 'k'); px(x + dx, 6 + dy, 'e'); px(x - 1 + dx, 7 + dy, 'e'); px(x + 1 + dx, 7 + dy, 'e'); } },
+    cerrados({ px }, dx, dy) { for (const x of [7, 12]) px(x + dx, 7 + dy, 'E'); },
+    feliz({ px }, dx, dy) { for (const x of [7, 12]) { px(x + dx, 7 + dy, 'k'); px(x + dx, 6 + dy, 'e'); px(x - 1 + dx, 7 + dy, 'e'); px(x + 1 + dx, 7 + dy, 'e'); } },
     // Se le descuelga la mandíbula
     bostezo(kit, dx, dy) {
       esqueleto.faces.cerrados(kit, dx, dy);
-      kit.px(6 + dx, 12 + dy, 'k', 8, 2);
-      kit.px(5 + dx, 14 + dy, 'o', 10, 3); kit.px(6 + dx, 14 + dy, 'h', 8, 2);
-      for (const x of [7, 9, 11]) kit.px(x + dx, 13 + dy, 'H');
+      kit.px(4 + dx, 12 + dy, 'o', 12, 7);
+      kit.px(5 + dx, 12 + dy, 'k', 10, 4);
+      for (const x of [6, 8, 10, 12]) { kit.px(x + dx, 12 + dy, 'H'); kit.px(x + 1 + dx, 15 + dy, 'H'); }
+      kit.px(5 + dx, 16 + dy, 'h', 10); kit.px(6 + dx, 17 + dy, 'h', 8);
     },
-    susto({ px }, dx, dy) { for (const x of [8, 13]) { px(x - 1 + dx, 6 + dy, 'e', 3, 3); px(x + dx, 7 + dy, '#fff3c0'); } },
+    susto({ px }, dx, dy) { for (const x of [7, 12]) { px(x - 1 + dx, 6 + dy, 'e', 3, 3); px(x + dx, 7 + dy, '#ffe0a0'); } },
   },
 };
 
