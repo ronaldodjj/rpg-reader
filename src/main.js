@@ -1,5 +1,6 @@
 import { openEpub } from './epub.js';
 import { Store } from './store.js';
+import { Backdrops } from './backdrops.js';
 import { Scene } from './scene.js';
 import { Music } from './music.js';
 
@@ -26,11 +27,12 @@ function setupSettings() {
   for (const key of ['sound', 'music', 'fire']) form[key].checked = settings[key];
   $('settings-form').addEventListener('change', () => {
     const resized = settings.size !== form.size.value;
-    for (const key of ['speed', 'size', 'scene']) settings[key] = form[key].value;
+    for (const key of ['speed', 'size', 'scene']) settings[key] = form[key].value || settings[key];
     settings.volume = form.volume.value;
     for (const key of ['sound', 'music', 'fire']) settings[key] = form[key].checked;
     Store.setSettings(settings);
     applySettings();
+    markBackdrop();
     if (book && resized) show(at);
   });
 }
@@ -40,6 +42,87 @@ function toggleMusic() {
   $('settings-form').elements.music.checked = settings.music;
   Store.setSettings(settings);
   applySettings();
+}
+
+/* ---------- Fondos propios ---------- */
+let backdrops = []; // { id, name, url }
+const OWN = 'propio:', OWN_ALL = 'propios';
+
+// Fondo propio que toca en el capítulo c, o undefined si el escenario es dibujado.
+const ownBackdrop = c => settings.scene === OWN_ALL
+  ? backdrops[c % backdrops.length]
+  : backdrops.find(b => OWN + b.id === settings.scene);
+
+const showBackdrop = own => {
+  const img = $('backdrop');
+  if (own && img.src !== own.url) img.src = own.url;
+  img.hidden = !own;
+  $('scene').hidden = Boolean(own);
+};
+
+function chooseScene(value) {
+  settings.scene = value;
+  $('settings-form').elements.scene.value = value;
+  Store.setSettings(settings);
+  applySettings();
+  markBackdrop();
+}
+
+const markBackdrop = () => {
+  for (const b of $('backdrop-list').querySelectorAll('.pick')) b.setAttribute('aria-pressed', OWN + b.dataset.id === settings.scene);
+};
+
+async function loadBackdrops() {
+  const saved = await Backdrops.all();
+  backdrops.forEach(b => URL.revokeObjectURL(b.url));
+  backdrops = saved.map(b => ({ id: b.id, name: b.name, url: URL.createObjectURL(b.blob) }));
+
+  const options = backdrops.map(b => new Option(b.name, OWN + b.id));
+  if (backdrops.length > 1) options.unshift(new Option('Mis fondos: uno por capítulo', OWN_ALL));
+  $('own-scenes').replaceChildren(...options);
+  $('own-scenes').hidden = !options.length;
+
+  $('backdrop-list').replaceChildren(...backdrops.map(b => {
+    const li = document.createElement('li'), pick = document.createElement('button'), remove = document.createElement('button');
+    pick.className = 'pick';
+    pick.dataset.id = b.id;
+    pick.setAttribute('aria-label', 'Usar el fondo ' + b.name);
+    pick.append(Object.assign(new Image(), { src: b.url, alt: '' }));
+    pick.addEventListener('click', () => chooseScene(OWN + b.id));
+    remove.className = 'remove';
+    remove.textContent = 'Quitar';
+    remove.setAttribute('aria-label', 'Quitar el fondo ' + b.name);
+    remove.addEventListener('click', async () => {
+      try {
+        await Backdrops.remove(b.id);
+        await loadBackdrops();
+      } catch (e) { console.error(e); $('backdrop-status').textContent = 'No se pudo quitar el fondo.'; }
+    });
+    li.append(pick, remove);
+    return li;
+  }));
+
+  // Si el fondo elegido ya no existe, vuelve al escenario automático.
+  const known = [...$('settings-form').elements.scene.options].some(o => o.value === settings.scene);
+  chooseScene(known ? settings.scene : backdrops.length && settings.scene === OWN_ALL ? OWN + backdrops[0].id : 'auto');
+}
+
+async function addBackdrops(files) {
+  const status = $('backdrop-status'), failed = [];
+  let last = '';
+  status.textContent = 'Añadiendo…';
+  Store.persist();
+  for (const file of files) {
+    try { last = await Backdrops.add(file); } catch (e) {
+      console.error(e);
+      failed.push(file.name + (e.name === 'QuotaExceededError' ? ' (no queda espacio)' : ''));
+    }
+  }
+  if (last) {
+    await loadBackdrops();
+    chooseScene(OWN + last);
+  }
+  status.textContent = failed.length ? 'No se pudo añadir: ' + failed.join(', ') + '.' : '';
 }
 
 /* ---------- Avisos y sonido ---------- */
@@ -176,13 +259,16 @@ function exitBook() {
   document.title = 'RPG Reader';
   Music.stop();
   Scene.set('atardecer');
+  showBackdrop();
   fitScene();
   showLibrary();
 }
 
 // El escenario termina detrás del cuadro para que la hoguera quede siempre a la vista.
 function fitScene() {
-  Scene.fit(innerWidth, book ? $('dialog-box').offsetTop + 14 : innerHeight);
+  const height = book ? $('dialog-box').offsetTop + 14 : innerHeight;
+  Scene.fit(innerWidth, height);
+  $('backdrop').style.height = height + 'px';
 }
 
 function stopTimers() {
@@ -197,7 +283,10 @@ function paintScene(force) {
   if (c === chapter && !force) return;
   chapter = c;
   $('speaker').textContent = book.chapters[c].title;
-  const scene = settings.scene === 'auto' ? Scene.NAMES[c % Scene.NAMES.length] : settings.scene;
+  const own = ownBackdrop(c);
+  // Con un fondo propio, la música sigue rotando por capítulos.
+  const scene = Scene.NAMES.includes(settings.scene) ? settings.scene : Scene.NAMES[c % Scene.NAMES.length];
+  showBackdrop(own);
   Scene.set(scene, c + 1);
   Music.play(scene);
 }
@@ -391,6 +480,15 @@ function openChapters() {
 }
 
 /* ---------- Eventos ---------- */
+$('add-backdrop').addEventListener('click', () => $('backdrop-file').click());
+$('backdrop-file').addEventListener('change', async e => {
+  const files = [...e.target.files];
+  e.target.value = '';
+  try { await addBackdrops(files); } catch (error) {
+    console.error(error);
+    $('backdrop-status').textContent = 'No se pudieron guardar los fondos.';
+  }
+});
 $('add').addEventListener('click', () => $('file').click());
 $('file').addEventListener('change', async e => {
   await addFiles([...e.target.files]);
@@ -476,4 +574,5 @@ Scene.init($('scene'));
 fitScene();
 setupSettings();
 applySettings();
+loadBackdrops().catch(console.error);
 showLibrary().catch(e => { console.error(e); toast('El navegador no permite guardar libros en esta página.'); });

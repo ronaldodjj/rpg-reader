@@ -39,6 +39,15 @@ export const Scene = (() => {
       grass: ['#5c7090', '#8498b4', '#b0c0d4', '#dce6f0'], dirt: ['#6c6c80', '#8c8088', '#b09684', '#d4b08c', '#f0cc9c'],
       rock: ['#2c3850', '#4c5c78', '#8494ac', '#e0e8f2'], base: '#1c2840', snow: true,
     },
+    cientifico: {
+      sky: ['#0c0f2a', '#101a38', '#132946', '#163c52', '#1b525a', '#246c5e', '#368a60', '#58aa60', '#8cca62', '#c4e872'],
+      cloud: ['#1c3a50', '#2c6660', '#64a868'], orb: '#eaffa8', halo: '#a8e860', sun: true, moon: '#c8f0b8',
+      mountain: ['#1c1c44', '#28285a', '#3e3c74', '#5c7886'], hill: ['#1a2448', '#141a38'],
+      pine: ['#14243e', '#0e182e', '#0a1020'], rim: '#2c5a4c',
+      leaf: ['#0c1424', '#182a3c', '#28504c', '#4c8454'], bark: ['#140e20', '#2c1e34', '#503446', '#865648'],
+      grass: ['#0c1420', '#162a2c', '#274636', '#4c7040'], dirt: ['#2a2234', '#463240', '#6c4844', '#986644', '#cc9450'],
+      rock: ['#1a1c38', '#302f56', '#504e74', '#7c8488'], base: '#0a0e1e', hero: 'cientifico',
+    },
   };
   const NAMES = Object.keys(PALETTES);
 
@@ -70,6 +79,55 @@ export const Scene = (() => {
     '.oooo...ooooooooooooo.',
   ];
   const HERO_COLORS = { o: '#1c0e1e', h: '#6e3a26', H: '#96553a', s: '#f6c79c', S: '#d9966f', e: '#1c0e1e', r: '#a32a42', R: '#6b1b36', l: '#d14b52', b: '#3f86cf', B: '#275a9c', w: '#f3f3e6', n: '#3a3358', N: '#252040', k: '#120a16' };
+  // El doctor Matraz: científico loco en su trono, con un libro y un brebaje sobre la cisterna.
+  const DOCTOR = [
+    '.................o....................',
+    '..............ooosooo.................',
+    '........ooo..osssllsso................',
+    '.......ohhhoosssssslsso...............',
+    '.......ohhhossssssssssso..............',
+    '......ohhhhhssssyyyssyyyo.............',
+    '..ooooohhhqqqqqywggyywggyo............',
+    '.offffohhhhhsssygggyygggyo............',
+    '..offoohHHHhSssygggyygggyo............',
+    '..offoohHHHhSsssyyyssssso.............',
+    '..offoohHHHhssssssssssSSo.............',
+    '..ovvoohHHHhssshhhhhhhhhho............',
+    '.ofvvvoohhhooshhhHHhhHhhho............',
+    'ovfvvvvoooo..oHhhSSSSohhHoooooooooo...',
+    '.ovvvvo......ooocSooo.oooorrrrrrrRRo..',
+    '.ovvvvooooooocccccccoo..oRrrrrrrrRRo..',
+    'ottttttttttCcccccccmcco.oRrrrrrrrRRo..',
+    'oTTTTTTTTTTCccccccccmco.oRrryyyyrRRo..',
+    '.oTTttttttCCcccccooooooooRrryRRyrRRo..',
+    '.oTTttttttCCcccccccccccnnnnryyyyrRRo..',
+    '.oTTttttkCCCcccccccccccnnnnrrrrrrRRo..',
+    '.oTTtttttCCCcccccccccccNNNNrrrrrrRRo..',
+    '.oTTtttttCCCcccCCCCCCCCcoRrrrrrrrRRo..',
+    '.oTTtttttCCCvccooooooooooRrrrrrrrrro..',
+    '.oTTtttttCCCcccccccccccoooooooooooo...',
+    '.oTTtttttCCCccvcccccccssssssso........',
+    '.oTTtttttCCCcccvccccccssssssso........',
+    '.oTTtqqqqCCCccccccccssssssssso........',
+    '..oooqqqqCCCcccccccSSSSSSsssso........',
+    '.....ooooCCCCCCooooooooooSssso........',
+    '....oTTTtCCCCCCtttttttttoSssso........',
+    '.....oTTtttttttttttttttooSssso........',
+    '.....oTTTTTTTTTTTTTTTTTooSsssoo.......',
+    '......oTTTTTTTTTTTTTTTppPppppppo......',
+    '.......ooTTTttttttTToopppppPpppo......',
+    '.........oTTttttttoo.oPPPPPPPPPo......',
+    '........ooTTttttttoo.oPPPPPPPPPo......',
+    '.......oTTTTTTTTTTTTo.obbbbbbbbbo.....',
+    '.......oTTTTTTTTTTTTo.oBBBBBBBBBo.....',
+    '........oooooooooooo...ooooooooo......',
+  ];
+  const DOCTOR_COLORS = { o: '#1c0e1e', t: '#d6e2dc', T: '#93a9ae', q: '#8a5230', k: '#c9a040', f: '#cfeee0', v: '#8ee04a', s: '#e8a87c', S: '#b9734f', l: '#ffd9b0', p: '#4a5a78', P: '#303c58', b: '#5a3424', B: '#1c0e1e', c: '#f0dfa8', C: '#bfa06a', m: '#8a5230', h: '#e8792c', H: '#a8441c', y: '#e0b040', g: '#4fd0a0', w: '#f3fff0', r: '#7a3c9c', R: '#4c2468', n: '#d8485a', N: '#962c44' };
+  // lids: colores que cambian al parpadear · still: fila desde la que el cuerpo no respira
+  const HEROES = {
+    lector: { rows: HERO, colors: HERO_COLORS, x: -58, still: 12, lids: { e: 's' } },
+    cientifico: { rows: DOCTOR, colors: DOCTOR_COLORS, x: -69, still: 14, lids: { g: 's', w: 's' }, flask: [3, 7] },
+  };
   const FIRE = ['#c9302a', '#ef6428', '#fb9a30', '#ffd052', '#fff3b0'];
 
   /* ---------- Ruido y lienzo de píxeles ---------- */
@@ -381,14 +439,23 @@ export const Scene = (() => {
     ctx.drawImage(g.front, 0, 0);
 
     // Lector: sombra, respiración y parpadeo
-    const hx = fx - 58, top = fy + 7 - HERO.length, breath = t % 24 < 12 ? 0 : 1, blink = t % 34 === 0;
+    const hero = HEROES[p.hero || 'lector'], hx = fx + hero.x, top = fy + 7 - hero.rows.length, breath = t % 24 < 12 ? 0 : 1, blink = t % 34 === 0;
     ctx.fillStyle = 'rgba(10,5,20,.45)';
-    ctx.fillRect(hx - 1, fy + 6, 24, 2);
-    HERO.forEach((row, j) => [...row].forEach((c, i) => {
+    ctx.fillRect(hx - 1, fy + 6, hero.rows[0].length + 2, 2);
+    hero.rows.forEach((row, j) => [...row].forEach((c, i) => {
       if (c === '.') return;
-      if (c === 'e' && blink) c = j === 7 ? 'S' : 's';
-      dot(hx + i, top + j + (j < 12 ? breath : 0), HERO_COLORS[c]);
+      if (blink) c = hero.lids[c] || c;
+      // El matraz se apoya en la cisterna: no sube y baja con la cabeza
+      const moves = j < hero.still && !(hero.flask && i < 7);
+      dot(hx + i, top + j + (moves ? breath : 0), hero.colors[c]);
     }));
+    // Burbujas del brebaje
+    if (hero.flask) for (let i = 0; i < 4; i++) {
+      const life = (t + i * 9) % 36, size = life < 20 && i % 2 ? 2 : 1;
+      ctx.globalAlpha = 1 - life / 40;
+      dot(hx + hero.flask[0] + Math.sin(life * .3 + i * 2) * 2, top + hero.flask[1] - life * .8, i % 2 ? '#8ee04a' : '#d4ff8a', size, size);
+      ctx.globalAlpha = 1;
+    }
 
     if (p.snow) for (let i = 0; i < W * H / 420; i++) {
       dot((hash(i, 86) * W + Math.sin(t * .08 + i) * 6 + W) % W, (hash(i, 87) * H + t * (.6 + i % 3 * .5)) % H, i % 4 ? '#c8d6e6' : '#ffffff');
@@ -402,7 +469,7 @@ export const Scene = (() => {
       ctx = canvas.getContext('2d');
       back = document.createElement('canvas');
       const still = matchMedia('(prefers-reduced-motion: reduce)');
-      timer ||= setInterval(() => { if (W && !document.hidden && !still.matches) { t++; draw(); } }, 120);
+      timer ||= setInterval(() => { if (W && !document.hidden && !still.matches && !canvas.hidden) { t++; draw(); } }, 120);
     },
     // Tamaño en píxeles de pantalla; el dibujo usa píxeles de 2, 3, 4… de lado.
     fit(width, height) {

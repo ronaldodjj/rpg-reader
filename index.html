@@ -17,6 +17,7 @@
 </head>
 <body>
   <canvas id="scene" width="320" height="180" aria-hidden="true"></canvas>
+  <img id="backdrop" alt="" hidden>
 
   <main id="library">
     <header>
@@ -91,6 +92,8 @@
           <option value="atardecer">Atardecer</option>
           <option value="alba">Alba</option>
           <option value="nieve">Nieve</option>
+          <option value="cientifico">Científico loco</option>
+          <optgroup id="own-scenes" label="Mis fondos" hidden></optgroup>
         </select>
       </label>
       <label class="check"><input type="checkbox" name="music"> Música</label>
@@ -100,6 +103,13 @@
         <input type="range" name="volume" min="0" max="100" step="5">
       </label>
     </form>
+    <section id="backdrops" aria-labelledby="backdrops-title">
+      <h3 id="backdrops-title">Mis fondos</h3>
+      <ul id="backdrop-list"></ul>
+      <button id="add-backdrop" type="button">Añadir imágenes</button>
+      <input id="backdrop-file" type="file" accept="image/*" multiple hidden>
+      <p id="backdrop-status" role="status"></p>
+    </section>
     <p class="hint">Clic, Espacio o → avanza. ← retrocede. C abre los capítulos. V abre la ilustración. M quita o pone la música.</p>
   </dialog>
 

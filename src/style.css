@@ -36,6 +36,8 @@ body {
   image-rendering: pixelated;
 }
 
+#backdrop { position: fixed; inset: 0 auto auto 0; width: 100%; object-fit: cover; }
+
 /* Marco de ventana RPG: 9 trozos de src/frame.svg, 3px por píxel */
 .panel {
   border: 24px solid transparent;
@@ -157,6 +159,14 @@ dialog h2 { font-size: 32px; font-weight: 400; color: var(--gold); }
 input[type="checkbox"] { width: 24px; height: 24px; accent-color: var(--gold); }
 input[type="range"] { width: 100%; height: 32px; accent-color: var(--gold); }
 #settings-form .check + .check { margin-top: -12px; }
+#backdrops { margin-top: 20px; }
+#backdrops h3 { font-size: 1em; font-weight: 400; }
+#backdrop-list { list-style: none; padding: 0; margin: 8px 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 10px; }
+#backdrop-list li { display: flex; flex-direction: column; min-width: 0; }
+#backdrop-list .pick { padding: 0; height: 84px; }
+#backdrop-list .pick[aria-pressed="true"] { border-color: var(--gold); }
+#backdrop-list img { display: block; width: 100%; height: 100%; object-fit: cover; }
+#backdrop-status { color: var(--dim); }
 .hint { margin-top: 16px; color: var(--dim); }
 
 #toast { position: fixed; left: 50%; top: 76px; translate: -50% 0; width: max-content; max-width: 90vw; padding: 0 4px; z-index: 5; }
