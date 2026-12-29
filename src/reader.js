@@ -43,7 +43,7 @@ export function createReader(dot) {
   // Lo que cada personaje necesita para dibujar sus cosas.
   const kit = { px, rows, arm };
   const head = (dx, dy, face = '') => {
-    rows(who.head, 0, dx, dy);
+    rows(who.head, who.headTop || 0, dx, dy);
     if (face) who.faces[face](kit, dx, dy);
   };
   // Cuerpo con las manos libres; lo que lee, cerrado en el regazo.
@@ -58,7 +58,7 @@ export function createReader(dot) {
     },
     celebrar(f) {
       const k = ease(Math.min(f / 4, (26 - f) / 4)), hop = f > 3 && f < 21 && f % 6 < 3 ? -2 : 0;
-      const by = mix(13, -9, k) + hop, bx = mix(12, 2, k);
+      const by = mix(13, -9 - (who.lift || 0), k) + hop, bx = mix(12, 2, k);
       body(hop);
       arm(3, 13 + hop, mix(12, 2, k), by + 6);
       head(0, hop, k > .8 ? 'feliz' : '');
@@ -66,7 +66,7 @@ export function createReader(dot) {
       arm(14, 14 + hop, mix(14, 16, k), by + 6);
       if (f > 3) for (let i = 0; i < 12; i++) {
         const life = (f - 4 + i * 3) % 11, a = i * 2.4, d = 6 + life * 1.6;
-        const x = 9 + Math.cos(a) * d * 1.2, y = -5 + Math.sin(a) * d * .8;
+        const x = 9 + Math.cos(a) * d * 1.2, y = -5 - (who.lift || 0) + Math.sin(a) * d * .8;
         if (life > 9 || f > 23) continue;
         const color = i % 3 ? '#f7bd3b' : '#f3f3e6';
         px(x, y, color);
