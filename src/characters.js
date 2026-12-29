@@ -1,6 +1,6 @@
 /* Los personajes: dibujo, gestos y lo que llevan en las manos. reader.js los anima.
    Todos miden 22×25: 12 filas de cabeza y 13 de cuerpo, con los hombros en el mismo sitio.
-   headTop: fila donde empieza la cabeza si el sombrero sobresale · lift: cuánto más alza el libro al celebrar.
+   headTop: fila donde empieza la cabeza si el sombrero sobresale · headLeft: lo mismo hacia la izquierda · lift: cuánto más alza el libro al celebrar.
    Letras comunes: o contorno · r manga · s mano (las usa el brazo, que se dibuja aparte). */
 export const clamp = v => Math.max(0, Math.min(1, v));
 export const mix = (a, b, k) => a + (b - a) * k;
@@ -339,7 +339,7 @@ const mago = {
   faces: humanFaces,
 };
 
-/* ---------- Elfo: gorro de hojas con bayas, barba corta verde azulada, hoja escrita y arpa ---------- */
+/* ---------- Elfo: gorro largo de punto, barba corta verde azulada, hoja escrita y arpa ---------- */
 const HARP = [
   '.oooo.....',
   'ogGgooo...',
@@ -357,34 +357,36 @@ const HARP = [
 const elfo = {
   colors: {
     o: '#14161c', e: '#14161c', M: '#7a3a34',
-    h: '#2f7078', H: '#57a39c', y: '#e08a5a', s: '#f8dcc8', S: '#dba992', // pelo, hebilla y piel
-    x: '#d8404a',                                                       // bayas del gorro
+    h: '#2f7078', H: '#57a39c', x: '#c8343c', y: '#f2b63a', Y: '#c98420', s: '#f8dcc8', S: '#dba992', // pelo, cuello, banda del gorro y piel
     r: '#4a8a3c', R: '#2c5a30', l: '#7ab850', n: '#5a4636', N: '#3d2f28', k: '#2a1f1c', // túnica y calzas
     f: '#e8b04a', F: '#c07a30', i: '#6b3a1e',                             // hoja de otoño escrita
     g: '#b8683a', G: '#e0a060', w: '#f0ead8',                             // arpa
   },
-  headTop: -4, lift: 5,
+  headTop: -5, headLeft: -6, lift: 6, // el gorro cae por detrás, hasta media espalda
   head: [
-    '..........ooo.........',
-    '.........olro.........',
-    '......oooRooo.........',
-    '....oolllrrrroo.......',
-    '...ollrrlrrrrrRo......',
-    '..olrrRrrrRrrrRro.....',
-    '..orxxrrRrrrRrrRo.....',
-    '..oRxRoRRRoRRRoRo.....',
-    'oo.oohhhhhssshoo......',
-    'osooohhsssssssho......',
-    '.osssohhhssshhso......',
-    '..ossSssesssesso......',
-    '...oohssesssesso......',
-    '...ohhhsssSShhho......',
-    '....ohHhhhhhHho.......',
-    '.....oohhhhhoo........',
+    '.............ooooo....',
+    '..........ooollrrroo..',
+    '.......ooollllrrrrrro.',
+    '.....ollllrrryryrryryo',
+    '....olllrrrrrryrrrryro',
+    '...ollrrrRrrryryrryryo',
+    '..ollrrRooRrrrrrrrrrro',
+    '..olrrRo.oyYyYyYyYyYyo',
+    '.ollrRo..oYyYyYyYyYyYo',
+    '.olrrRoo.oohhhhhssshoo',
+    '.olrRoosooohhsssssssho',
+    '.olrRo.osssohhhssshhso',
+    'olrrRo..ossSssesssesso',
+    'olrRo....oohssesssesso',
+    '.owwo....ohhhsssSShhho',
+    'owwwwo....ohHhhhhhHho.',
+    'owwwGo.....oohhhhhoo..',
+    '.owGo.................',
+    '..oo..................',
   ],
   body: [
-    '..oRllrohhhorroo......',
-    '..oRrlrrohorrrro......',
+    '..oRlxxohhhoxxoo......',
+    '..oRrlxxxoxxxrro......',
     '.oRRrlrrrorrrrro......',
     '.oRRrlrrrrrrrrro......',
     '.oRRrrrrrrrrrrro......',
@@ -432,7 +434,7 @@ const elfo = {
   // Toca el arpa y las notas suben
   useItem({ px, rows, arm }, f) {
     const { k, reach } = useSteps(f), x = mix(25, 14, k), y = mix(13, 8, k), playing = f > 10 && f < 30;
-    rows(elfo.head, elfo.headTop, 0, 0);
+    rows(elfo.head, elfo.headTop, elfo.headLeft, 0);
     if (playing) humanFaces.cerrados({ px }, 0, 0);
     rows(HARP, y, x, 0);
     const pluck = playing ? Math.round(Math.sin(f * 1.1) * 2) : 0;
