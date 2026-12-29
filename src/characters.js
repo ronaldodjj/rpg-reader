@@ -339,7 +339,7 @@ const mago = {
   faces: humanFaces,
 };
 
-/* ---------- Elfo: gorro de hojas con bayas, melena verde azulada, hoja escrita y arpa ---------- */
+/* ---------- Elfo: gorro de hojas con bayas, barba corta verde azulada, hoja escrita y arpa ---------- */
 const HARP = [
   '.oooo.....',
   'ogGgooo...',
@@ -357,7 +357,7 @@ const HARP = [
 const elfo = {
   colors: {
     o: '#14161c', e: '#14161c', M: '#7a3a34',
-    h: '#2f7078', H: '#57a39c', y: '#e08a5a', s: '#d9a878', S: '#b07c54', // melena, cinta y piel
+    h: '#2f7078', H: '#57a39c', y: '#e08a5a', s: '#f8dcc8', S: '#dba992', // pelo, hebilla y piel
     x: '#d8404a',                                                       // bayas del gorro
     r: '#4a8a3c', R: '#2c5a30', l: '#7ab850', n: '#5a4636', N: '#3d2f28', k: '#2a1f1c', // túnica y calzas
     f: '#e8b04a', F: '#c07a30', i: '#6b3a1e',                             // hoja de otoño escrita
@@ -375,21 +375,21 @@ const elfo = {
     '..oRxRoRRRoRRRoRo.....',
     'oo.oohhhhhssshoo......',
     'osooohhsssssssho......',
-    '.osssohsssssssso......',
+    '.osssohhhssshhso......',
     '..ossSssesssesso......',
-    '...oosssesssesso......',
-    '...ohhssssssssSo......',
-    '...ohhhssssssoo.......',
-    '..ohhhooSSSSo.........',
+    '...oohssesssesso......',
+    '...ohhhsssSShhho......',
+    '....ohHhhhhhHho.......',
+    '.....oohhhhhoo........',
   ],
   body: [
-    '..ohhorrlrrroo........',
-    '..ohHhorrlrrrrro......',
-    '.orhHhorrlrrrrro......',
-    '.orhhhorrrrrrrro......',
-    '.oRohyorrrrrrrro......',
-    '.oRohhorrrrrrrro......',
-    '.oRRohonnnynnnno......',
+    '..oRllrohhhorroo......',
+    '..oRrlrrohorrrro......',
+    '.oRRrlrrrorrrrro......',
+    '.oRRrlrrrrrrrrro......',
+    '.oRRrrrrrrrrrrro......',
+    '.oRorrrrrrrrrrro......',
+    '.oRRonnnnyynnnno......',
     '.oRRrorrroNnnnooo.....',
     'ooRRRrrroNnnnnnnnoo...',
     'oRRoRrrooNnnnnnnnnnoo.',
