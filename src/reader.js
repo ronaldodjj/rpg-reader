@@ -1,6 +1,6 @@
 /* El personaje junto a la hoguera: lo que hace, sea quien sea (los dibujos están en characters.js).
    Coordenadas en píxeles del dibujo, desde la esquina superior izquierda del personaje. */
-import { CHARACTERS, SHADOW, clamp, ease, mix } from './characters.js';
+import { CHARACTERS, SHADOW, SPLASH, clamp, ease, mix } from './characters.js';
 
 const HEAD = 12, HEIGHT = 25; // filas de la cabeza y del personaje entero
 
@@ -41,7 +41,7 @@ export function createReader(dot) {
     for (let i = 1; i < size - 1; i++) px(x + size - 1 - i, y + i, color);
   }
   // Lo que cada personaje necesita para dibujar sus cosas.
-  const kit = { px, rows, arm };
+  const kit = { px, rows, arm, stick, letterZ };
   const head = (dx, dy, face = '') => {
     rows(who.head, who.headTop || 0, dx, dy);
     if (face) who.faces[face](kit, dx, dy);
@@ -125,12 +125,15 @@ export function createReader(dot) {
     },
   };
 
+  // Un personaje puede tener poses propias (who.poses) y gestos que solo hace él (who.extras: nombre y duración)
+  const lengthOf = name => LENGTH[name] || who.extras[name];
+
   return {
     character(name) {
       const next = CHARACTERS[name] || CHARACTERS.lector;
       if (next === who) return false;
       who = next;
-      action = queued = ''; // no hereda la acción a medias del anterior
+      action = queued = lastIdle = ''; // no hereda la acción a medias del anterior
       return true;
     },
 
@@ -152,7 +155,8 @@ export function createReader(dot) {
 
     tick(t) {
       if (action === 'fuego' && t - since === LANDS) stoked = t;
-      if (action && t - since >= LENGTH[action]) {
+      if (action === 'escupir' && t - since === SPLASH) stoked = t - BOOST / 2; // solo chisporrotea
+      if (action && t - since >= lengthOf(action)) {
         // Un respiro antes de la siguiente; pasar página no cuenta, o quien lee sin parar no vería ninguna
         if (action !== 'pagina') idleAt = Math.max(idleAt, t + 40);
         action = '';
@@ -161,7 +165,7 @@ export function createReader(dot) {
       if (action || asleep) return;
       if (t - touched > SLEEP_AFTER) asleep = t;
       else if (t > idleAt) {
-        const options = IDLE.filter(a => a !== lastIdle);
+        const options = [...IDLE, ...Object.keys(who.extras || {})].filter(a => a !== lastIdle);
         lastIdle = options[Math.floor(Math.random() * options.length)];
         start(lastIdle, t);
         idleAt = t + idleGap();
@@ -174,7 +178,8 @@ export function createReader(dot) {
       px(-1, HEIGHT - 1, SHADOW, 24, 2);
       if (action !== 'objeto') who.restingItem(kit, t);
       const pose = action || (asleep ? 'dormir' : 'leer');
-      poses[pose](t - (action ? since : asleep), t);
+      const f = t - (action ? since : asleep);
+      if (who.poses) who.poses[pose](kit, f, t); else poses[pose](f, t);
     },
   };
 }
