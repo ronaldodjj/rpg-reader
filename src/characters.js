@@ -126,6 +126,13 @@ const lector = {
   faces: humanFaces,
 };
 
+// Lee un pergamino vertical.
+function readScroll({ rows, px, arm }, dy, who) {
+  rows(who.body, 12, 0, dy);
+  caballero.sheet(px, 14, 10 + dy, 0);
+  arm(9, 15 + dy, 14, 16 + dy);
+}
+
 // Afila la espada con una piedra, sacando chispas.
 function sharpen({ px, rows, arm }, f, who) {
   const { k, reach } = useSteps(f);
@@ -185,11 +192,7 @@ const caballero = {
     'oQQ.QQooNNNNNNNNookkko',
     '.o...o.ooooooooooooooo',
   ],
-  reading({ rows, px, arm }, dy) {
-    rows(caballero.body, 12, 0, dy);
-    caballero.sheet(px, 14, 10 + dy, 0);
-    arm(9, 15 + dy, 14, 16 + dy);
-  },
+  reading: (kit, dy) => readScroll(kit, dy, caballero),
   // Hoja vertical entre dos rodillos; shift desplaza los renglones
   sheet(px, x, y, shift) {
     px(x, y + 1, 'o', 8, 8); px(x + 1, y + 1, 'p', 6, 8);
@@ -341,88 +344,70 @@ const mago = {
   faces: humanFaces,
 };
 
-/* ---------- Elfo (Brote): duende de verde con gorro puntiagudo, capa de hojas y espada ---------- */
-const elfo = {
+/* ---------- Guerrero esqueleto: yelmo agrietado con cresta y capa raída, con los objetos del caballero ---------- */
+const esqueleto = {
   colors: {
-    o: '#10181a', e: '#10181a', M: '#7a3a34',
-    h: '#3f8f3a', H: '#86c850', s: '#fbe0cd', S: '#e0ab94', z: '#f2a8a0', v: '#7a4fc0', // pelo, piel, mejillas y ojos
-    r: '#2fa055', R: '#1d6a42', l: '#74d078', x: '#a4dc6a', q: '#c8ec8a', // túnica, cuello y hebilla
-    w: '#b4e48c', W: '#7fbe68', n: '#2a6a4c', N: '#1c4a38', k: '#143428', // rayas del gorro, calzas y botas
-    f: '#d8ec80', F: '#a0c450', i: '#35562c',                             // hoja escrita
-    b: '#c9d4da', B: '#7d8a99', t: '#6b4428', g: '#a8803a', y: '#d2a03c', // espada, como la del caballero
+    o: '#15101a', k: '#241a26', e: '#ffb13a', E: '#7a4420',
+    H: '#ece2c6', h: '#b5a684', r: '#d8ccac', s: '#ece2c6',             // hueso, también brazos y manos
+    m: '#9a6a3c', D: '#5e3c28', L: '#c99a5c',                           // yelmo, cinturón y botas de bronce
+    x: '#b8433a', X: '#742832',                                         // capa y lacre
+    p: '#ecd9a8', P: '#b8955c', i: '#8a6238',                           // pergamino
+    b: '#c9d4da', B: '#7d8a99', t: '#6b4428', g: '#a8803a', y: '#d2a03c', // espada
   },
-  headTop: -11, lift: 12,
+  headTop: -4, lift: 5,
   head: [
-    '....oo................',
-    '....oloo..............',
-    '....ollro.............',
-    '.....owwro............',
-    '.....olwwro...........',
-    '.....ollrrRo..........',
-    '.....ollrrrRo.........',
-    '....owwlrrrRo.........',
-    '....olwwwrrrRo........',
-    '....ollrwwwrrRo.......',
-    '....ollrrrwwwRo.......',
-    '...ollrrrrrrwwRo......',
-    '...ollrrrrrrrrRo......',
-    '..owwWwwwWwwwWwwo.....',
-    '..oWoWwoWwoWwoWwo.....',
-    'oo.oohHhhhhhhhoo......',
-    'osoohhhhshhshhho......',
-    '.osssohhsshsssho......',
-    '..ossohsesssesso......',
-    '...oohssvsssvsso......',
-    '....osszssSSszso......',
-    '.....osssssssso.......',
-    '......osssSSoo........',
+    '...ooooooooo..........',
+    '..oxxXxxXxxxo.........',
+    '..oXxooooooxo.........',
+    '..oXoomLLLmmoo........',
+    '...ommLLmmmmmmo.......',
+    '...oDmmmmmommmmo......',
+    '...oDDmmmommmmmo......',
+    '..oDDDDDDDoDDDDDo.....',
+    '...ohhHHHHDDHHHo......',
+    '...ohhHHHHDDHHHo......',
+    '...ohhHkkkHHkkko......',
+    '...ohhHkekHHkeko......',
+    '...oohHkkkHHkkho......',
+    '....oohHHHkHHHo.......',
+    '.....ohHHHHHHHo.......',
+    '.....ohkHkHkHko.......',
+    '.....oohhhhhhoo.......',
   ],
   body: [
-    '..oRlxxoSSSoxxoo......',
-    '..oRrlxxxoxxxrro......',
-    '.oflofloforrrrro......',
-    '.oRfoRfoRforrrro......',
-    '.oflofloflorrrro......',
-    '.oRfoRfoRforrrro......',
-    '.oRRonnnnqqnnnno......',
-    '.oRRrorrroNnnnooo.....',
-    'ooRRRrrroNnnnnnnnoo...',
-    'oRRoRrrooNnnnnnnnnnoo.',
-    'oRo.oRoNNNnnnnnnnnoooo',
-    'oo...ooNNNNNNNNNNookko',
+    '..oxxxxxxxxxoo........',
+    '..oXxxXxxxxxxxo.......',
+    '.oXxoXXxxXXxoko.......',
+    '.oXxokHHHkHHHko.......',
+    '.oXxokkkhkkkkko.......',
+    '.oXxokHHHkHHHko.......',
+    '.oXXokkkhkkkko........',
+    '.oXXoDmmmyymDooo......',
+    'oXXXo.oDmDoHHHHHoo....',
+    'oXXo..oHHHHhhhhhHHoo..',
+    'oXo..oHHhooooHHHHooko.',
+    '.o...ohhHHHHHHhhoDmmmo',
     '......oooooooooooooooo',
   ],
-  // Hoja grande con renglones a los lados del nervio
-  leaf(px, x, y) {
-    const half = [1, 2, 3, 4, 4, 4, 3, 3, 2, 1];
-    half.forEach((w, j) => px(x + 4 - w - 1, y + j, 'o', w * 2 + 2));
-    px(x + 3, y - 1, 'o', 2); px(x + 3, y + 10, 'F', 2, 2);
-    half.forEach((w, j) => { px(x + 4 - w, y + j, 'f', w); px(x + 4, y + j, 'F', w); });
-    for (const j of [3, 5, 7]) { px(x + 1, y + j, 'i', 2); px(x + 5, y + j, 'i', 2); }
-  },
-  reading({ rows, px, arm }, dy) {
-    rows(elfo.body, 12, 0, dy);
-    elfo.leaf(px, 14, 9 + dy);
-    arm(9, 15 + dy, 14, 17 + dy);
-  },
-  // La hoja leída se va volando y queda otra debajo
-  turnPage({ px, arm }, f) {
-    elfo.leaf(px, 14 + f * 2.2, 9 - f * 2.6 + Math.sin(f) * 1.5);
-    arm(9, 15, 14, mix(12, 17, ease(f / 6)));
-  },
-  closedText({ px }, x, y) {
-    px(x, y + 1, 'o', 10, 4); px(x + 1, y + 2, 'f', 8); px(x + 1, y + 3, 'F', 8); px(x + 9, y + 2, 'F', 2);
-    px(x + 4, y + 1, 'y', 1, 4);
-  },
-  openText({ px }, x, y) {
-    const half = [1, 2, 3, 3, 3, 3, 2, 1], left = [5, 3, 1, 0, 0, 1, 3, 5];
-    half.forEach((w, j) => px(x + left[j], y + j, 'o', 15 - left[j] * 2));
-    half.forEach((w, j) => { if (j && j < 7) px(x + left[j] + 1, y + j, j < 4 ? 'f' : 'F', 13 - left[j] * 2); });
-    px(x + 2, y + 4, 'i', 11); px(x + 4, y + 2, 'i', 3); px(x + 9, y + 2, 'i', 2);
-  },
+  reading: (kit, dy) => readScroll(kit, dy, esqueleto),
+  turnPage: caballero.turnPage,
+  closedText: caballero.closedText,
+  openText: caballero.openText,
   restingItem: caballero.restingItem,
-  useItem(kit, f) { sharpen(kit, f, elfo); },
-  faces: humanFaces,
+  useItem(kit, f) { sharpen(kit, f, esqueleto); },
+  // Las brasas de los ojos se apagan, se avivan o brincan
+  faces: {
+    cerrados({ px }, dx, dy) { for (const x of [8, 13]) px(x + dx, 7 + dy, 'E'); },
+    feliz({ px }, dx, dy) { for (const x of [8, 13]) { px(x + dx, 7 + dy, 'k'); px(x + dx, 6 + dy, 'e'); px(x - 1 + dx, 7 + dy, 'e'); px(x + 1 + dx, 7 + dy, 'e'); } },
+    // Se le descuelga la mandíbula
+    bostezo(kit, dx, dy) {
+      esqueleto.faces.cerrados(kit, dx, dy);
+      kit.px(6 + dx, 12 + dy, 'k', 8, 2);
+      kit.px(5 + dx, 14 + dy, 'o', 10, 3); kit.px(6 + dx, 14 + dy, 'h', 8, 2);
+      for (const x of [7, 9, 11]) kit.px(x + dx, 13 + dy, 'H');
+    },
+    susto({ px }, dx, dy) { for (const x of [8, 13]) { px(x - 1 + dx, 6 + dy, 'e', 3, 3); px(x + dx, 7 + dy, '#fff3c0'); } },
+  },
 };
 
 /* ---------- Rey: corona, manto de armiño, mapa y cofre ---------- */
@@ -530,4 +515,4 @@ const rey = {
   faces: humanFaces,
 };
 
-export const CHARACTERS = { lector, caballero, mago, elfo, rey };
+export const CHARACTERS = { lector, caballero, esqueleto, mago, rey };
