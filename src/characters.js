@@ -1,6 +1,6 @@
 /* Los personajes: dibujo, gestos y lo que llevan en las manos. reader.js los anima.
    Todos miden 22×25: 12 filas de cabeza y 13 de cuerpo, con los hombros en el mismo sitio.
-   headTop: fila donde empieza la cabeza si el sombrero sobresale · headLeft: lo mismo hacia la izquierda · lift: cuánto más alza el libro al celebrar.
+   headTop: fila donde empieza la cabeza si el sombrero sobresale · lift: cuánto más alza el libro al celebrar.
    Letras comunes: o contorno · r manga · s mano (las usa el brazo, que se dibuja aparte). */
 export const clamp = v => Math.max(0, Math.min(1, v));
 export const mix = (a, b, k) => a + (b - a) * k;
@@ -130,7 +130,7 @@ const lector = {
 function sharpen({ px, rows, arm }, f, who) {
   const { k, reach } = useSteps(f);
   const hx = mix(29, 12, k), hy = mix(9, 18, k), angle = mix(Math.PI / 2, -.3, k);
-  rows(who.head, who.headTop || 0, who.headLeft || 0, 0);
+  rows(who.head, who.headTop || 0, 0, 0);
   caballero.sword(px, hx, hy, angle, 14);
   if (k === 0) px(27, 24, '#3a2029', 6, 2);
   arm(9, 15, mix(13, hx, reach), mix(15, hy, reach));
@@ -341,7 +341,7 @@ const mago = {
   faces: humanFaces,
 };
 
-/* ---------- Elfo (Brote): duende de verde con un brote en el gorro, capa de hojas y espada ---------- */
+/* ---------- Elfo (Brote): duende de verde con gorro puntiagudo, capa de hojas y espada ---------- */
 const elfo = {
   colors: {
     o: '#10181a', e: '#10181a', M: '#7a3a34',
@@ -351,30 +351,31 @@ const elfo = {
     f: '#d8ec80', F: '#a0c450', i: '#35562c',                             // hoja escrita
     b: '#c9d4da', B: '#7d8a99', t: '#6b4428', g: '#a8803a', y: '#d2a03c', // espada, como la del caballero
   },
-  headTop: -8, headLeft: -6, lift: 9, // el gorro cae por detrás, hasta media espalda
+  headTop: -11, lift: 12,
   head: [
-    '...........ooo..ooo...',
-    '..........offFooFffo..',
-    '...........offFFffo...',
-    '.............oFFo.....',
-    '..........ooowwrrroo..',
-    '.......oolllwwrrrrrro.',
-    '.....oowwllrwwrrrrrrro',
-    '....ollwwrrrrwwrrrrrro',
-    '...ollrrwRrrrrwwrrrrro',
-    '..owwrrooRrrrrrwwrrrro',
-    '..olwwRo.owwWwwwwWwwwo',
-    '.ollrRo..owWwwwWwwwWwo',
-    '.owwrRoo.oohHhhhhhhhoo',
-    '.olwwoosoohhhhshhshhho',
-    '.olrRo.osssohhsshsssho',
-    'owwrRo..ossohsesssesso',
-    'olwwo....oohssvsssvsso',
-    '.owwo.....osszssSSszso',
-    'owwwwo.....osssssssso.',
-    'owwwWo......osssSSoo..',
-    '.owWo.................',
-    '..oo..................',
+    '....oo................',
+    '....oloo..............',
+    '....ollro.............',
+    '.....owwro............',
+    '.....olwwro...........',
+    '.....ollrrRo..........',
+    '.....ollrrrRo.........',
+    '....owwlrrrRo.........',
+    '....olwwwrrrRo........',
+    '....ollrwwwrrRo.......',
+    '....ollrrrwwwRo.......',
+    '...ollrrrrrrwwRo......',
+    '...ollrrrrrrrrRo......',
+    '..owwWwwwWwwwWwwo.....',
+    '..oWoWwoWwoWwoWwo.....',
+    'oo.oohHhhhhhhhoo......',
+    'osoohhhhshhshhho......',
+    '.osssohhsshsssho......',
+    '..ossohsesssesso......',
+    '...oohssvsssvsso......',
+    '....osszssSSszso......',
+    '.....osssssssso.......',
+    '......osssSSoo........',
   ],
   body: [
     '..oRlxxoSSSoxxoo......',

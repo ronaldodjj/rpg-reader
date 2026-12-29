@@ -43,7 +43,7 @@ export function createReader(dot) {
   // Lo que cada personaje necesita para dibujar sus cosas.
   const kit = { px, rows, arm };
   const head = (dx, dy, face = '') => {
-    rows(who.head, who.headTop || 0, dx + (who.headLeft || 0), dy);
+    rows(who.head, who.headTop || 0, dx, dy);
     if (face) who.faces[face](kit, dx, dy);
   };
   // Cuerpo con las manos libres; lo que lee, cerrado en el regazo.
@@ -96,7 +96,7 @@ export function createReader(dot) {
     },
     estirar(f) {
       const k = ease(Math.min(f / 6, (30 - f) / 6)), wide = f > 7 && f < 22, sway = wide ? Math.round(Math.sin(f * .7)) : 0;
-      arm(3, 13, mix(4, -2 + (who.headLeft || 0), k) + sway, mix(16, 1, k));
+      arm(3, 13, mix(4, -2, k) + sway, mix(16, 1, k));
       body();
       who.closedText(kit, 11, 16);
       head(0, -Math.round(k), wide ? 'bostezo' : k > .4 ? 'cerrados' : '');
