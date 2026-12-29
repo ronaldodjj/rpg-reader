@@ -1,3 +1,5 @@
+import { createReader } from './reader.js';
+
 /* Escenario pixel art dibujado por código. Se compone a la medida de la pantalla
    (con píxeles enteros), así el árbol, la hoguera y el lector caben siempre. */
 export const Scene = (() => {
@@ -42,34 +44,6 @@ export const Scene = (() => {
   };
   const NAMES = Object.keys(PALETTES);
 
-  const HERO = [
-    '......oooooooo........',
-    '.....ohhHHHhhho.......',
-    '....ohhHHhhhhhho......',
-    '....ohhhhhhhhhho......',
-    '...ohhhhhssshhho......',
-    '...ohhhsssssssho......',
-    '...ohhssesssesso......',
-    '...ohhssesssesso......',
-    '...ohhssssssssSo......',
-    '...ohhhsssSsssoo......',
-    '....ohhhsssssSo.......',
-    '...oorrhSSSSSo........',
-    '..orrrrrrrrrroo.......',
-    '..orlrrrrrrrrrroooo...',
-    '.orrlrrrrrrrsssoBBBBo.',
-    '.orrrrRRrrrrssbbbbbBo.',
-    '.oRrrrrRRRrrrsbbwwbBo.',
-    '.oRrrrrrrRRRssbbbbbBo.',
-    '.oRRrrrrrrroosbbbbbo..',
-    '.oRRrrrrrooNnnooooo...',
-    'ooRRRrrroNnnnnnnnnoo..',
-    'oRRRRrrooNnnnnnnnnnnoo',
-    'oRRRRRooNNNnnnnnnnoooo',
-    'oRRRRo.oNNNNNNNNNookko',
-    '.oooo...ooooooooooooo.',
-  ];
-  const HERO_COLORS = { o: '#1c0e1e', h: '#6e3a26', H: '#96553a', s: '#f6c79c', S: '#d9966f', e: '#1c0e1e', r: '#a32a42', R: '#6b1b36', l: '#d14b52', b: '#3f86cf', B: '#275a9c', w: '#f3f3e6', n: '#3a3358', N: '#252040', k: '#120a16' };
   const FIRE = ['#c9302a', '#ef6428', '#fb9a30', '#ffd052', '#fff3b0'];
 
   /* ---------- Ruido y lienzo de píxeles ---------- */
@@ -94,6 +68,7 @@ export const Scene = (() => {
 
   let canvas, ctx, back, image, W = 0, H = 0, scale = 1, g = {};
   let name = NAMES[0], seed = 1, timer = null, t = 1;
+  const still = matchMedia('(prefers-reduced-motion: reduce)');
 
   function put(x, y, color) {
     x = Math.round(x); y = Math.round(y);
@@ -334,10 +309,11 @@ export const Scene = (() => {
   const dot = (x, y, color, w = 1, h = 1) => { ctx.fillStyle = color; ctx.fillRect(Math.round(x), Math.round(y), w, h); };
 
   function flames() {
-    const { fx, fy } = g, tall = 27 + Math.sin(t * .9) * 2;
+    // Al avivar el fuego la llama crece y poco a poco vuelve a su tamaño
+    const { fx, fy } = g, boost = reader.boost(t), tall = (27 + Math.sin(t * .9) * 2) * (1 + boost * .55);
     for (let y = 0; y < tall + 3; y++) {
       const f = y / tall, sway = Math.sin(t * .8 + y * .28) * 2.2 * f;
-      const w = 10.5 * Math.pow(Math.max(0, 1 - f), .8) * (.75 + .5 * Math.sin(Math.min(1, f * 3 + .35) * 1.6));
+      const w = 10.5 * Math.pow(Math.max(0, 1 - f), .8) * (.75 + .5 * Math.sin(Math.min(1, f * 3 + .35) * 1.6)) * (1 + boost * .18);
       for (let x = -13; x <= 13; x++) {
         const lick = (noise((x + 40) / 2.6, (y + t * 3.4) / 4.5, 90) - .45) * (4 + 7 * f);
         const r = w + lick - Math.abs(x - sway);
@@ -345,11 +321,13 @@ export const Scene = (() => {
         dot(fx + x, fy + 1 - y, FIRE[clamp(Math.floor(r / 2.1 + (1 - f) * .9), 0, 4)]);
       }
     }
-    for (let i = 0; i < 8; i++) {
+    for (let i = 0; i < 8 + Math.round(boost * 14); i++) {
       const life = (t * 1.3 + i * 13) % 74, x = fx + Math.sin(life * .13 + i * 2) * (4 + life * .12);
       if (life > 14) dot(x, fy - 14 - life, life > 52 ? FIRE[0] : life > 34 ? FIRE[1] : FIRE[2], life < 40 && i % 3 === 0 ? 2 : 1, life < 40 && i % 3 === 0 ? 2 : 1);
     }
   }
+
+  const reader = createReader(dot);
 
   function draw() {
     const p = PALETTES[name], { fx, fy, hy, sunX, u } = g;
@@ -380,15 +358,7 @@ export const Scene = (() => {
     flames();
     ctx.drawImage(g.front, 0, 0);
 
-    // Lector: sombra, respiración y parpadeo
-    const hx = fx - 58, top = fy + 7 - HERO.length, breath = t % 24 < 12 ? 0 : 1, blink = t % 34 === 0;
-    ctx.fillStyle = 'rgba(10,5,20,.45)';
-    ctx.fillRect(hx - 1, fy + 6, 24, 2);
-    HERO.forEach((row, j) => [...row].forEach((c, i) => {
-      if (c === '.') return;
-      if (c === 'e' && blink) c = j === 7 ? 'S' : 's';
-      dot(hx + i, top + j + (j < 12 ? breath : 0), HERO_COLORS[c]);
-    }));
+    reader.draw(t, fx - 58, fy + 7);
 
     if (p.snow) for (let i = 0; i < W * H / 420; i++) {
       dot((hash(i, 86) * W + Math.sin(t * .08 + i) * 6 + W) % W, (hash(i, 87) * H + t * (.6 + i % 3 * .5)) % H, i % 4 ? '#c8d6e6' : '#ffffff');
@@ -397,12 +367,13 @@ export const Scene = (() => {
 
   return {
     NAMES,
+    // El lector reacciona: 'pagina', 'celebrar', 'taza', 'fuego', 'estirar'. Sin nombre, solo se despierta.
+    react(action) { if (!still.matches && !canvas.hidden) reader.react(action, t); },
     init(element) {
       canvas = element;
       ctx = canvas.getContext('2d');
       back = document.createElement('canvas');
-      const still = matchMedia('(prefers-reduced-motion: reduce)');
-      timer ||= setInterval(() => { if (W && !document.hidden && !still.matches) { t++; draw(); } }, 120);
+      timer ||= setInterval(() => { if (W && !document.hidden && !still.matches && !canvas.hidden) { t++; reader.tick(t); draw(); } }, 120);
     },
     // Tamaño en píxeles de pantalla; el dibujo usa píxeles de 2, 3, 4… de lado.
     fit(width, height) {
