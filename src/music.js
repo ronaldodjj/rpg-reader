@@ -34,9 +34,6 @@ export const TRACKS = {
   },
 };
 
-// Escenarios que comparten pieza con otro.
-const ALIAS = { cientifico: 'noche' };
-
 const hz = midi => 440 * 2 ** ((midi - 69) / 12);
 
 function noiseBuffer(ctx, seconds, shape = () => 1, channels = 1) {
@@ -234,7 +231,7 @@ export const Music = (() => {
 
   return {
     context,
-    play(name) { name = ALIAS[name] || name; wanted = TRACKS[name] ? name : ''; update(); },
+    play(name) { wanted = TRACKS[name] ? name : ''; update(); },
     stop() { wanted = ''; update(); },
     configure(next) {
       config = { ...config, ...next };
