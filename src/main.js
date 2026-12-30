@@ -28,8 +28,11 @@ function setupSettings() {
   for (const key of ['sound', 'music', 'fire']) form[key].checked = settings[key];
   $('settings-form').addEventListener('change', () => {
     const resized = settings.size !== form.size.value;
-    // Cada personaje trae su lugar: al cambiarlo se deja el fondo propio que hubiera
-    if (settings.character !== form.character.value) settings.scene = 'auto';
+    // Cada ambiente trae su lugar: al cambiarlo se deja el fondo propio que hubiera
+    if (settings.character !== form.character.value) {
+      settings.scene = 'auto';
+      Store.setMood(bookId, form.character.value);
+    }
     for (const key of ['speed', 'size', 'character']) settings[key] = form[key].value || settings[key];
     settings.volume = form.volume.value;
     for (const key of ['sound', 'music', 'fire']) settings[key] = form[key].checked;
@@ -38,6 +41,45 @@ function setupSettings() {
     markBackdrop();
     if (book && resized) show(at);
   });
+}
+
+/* ---------- Ambiente ---------- */
+const MOODS = [
+  ['lector', 'Tranquilo', 'Lector de la capucha'],
+  ['caballero', 'Épico', 'Caballero errante'],
+  ['esqueleto', 'Inquietante', 'Osario, guerrero esqueleto'],
+  ['mago', 'Misterioso', 'Mago del cristal'],
+  ['rey', 'Aventurero', 'Rey cartógrafo'],
+  ['llama', 'Alegre', 'Llama del lazo rojo'],
+];
+
+function setupMoods() {
+  $('settings-form').elements.character.replaceChildren(...MOODS.map(([value, mood, who]) => new Option(mood + ' · ' + who, value)));
+  $('mood-list').replaceChildren(...MOODS.map(([value, mood, who], i) => {
+    const li = document.createElement('li'), b = document.createElement('button'), face = document.createElement('i');
+    face.style.setProperty('--at', i);
+    b.value = value;
+    b.append(face, Object.assign(document.createElement('strong'), { textContent: mood }), Object.assign(document.createElement('small'), { textContent: who }));
+    b.addEventListener('click', () => $('mood').close(value));
+    li.append(b);
+    return li;
+  }));
+}
+
+// La primera vez que se abre un libro se pregunta; cerrar sin elegir es leerlo tranquilo.
+function askMood(title) {
+  const dialog = $('mood');
+  $('mood-book').textContent = title;
+  dialog.returnValue = '';
+  dialog.showModal();
+  return new Promise(done => dialog.addEventListener('close', () => done(dialog.returnValue || MOODS[0][0]), { once: true }));
+}
+
+function setMood(character) {
+  settings.character = character;
+  $('settings-form').elements.character.value = character;
+  Store.setSettings(settings);
+  Scene.character(character);
 }
 
 function toggleMusic() {
@@ -233,11 +275,18 @@ async function startBook(record) {
   Music.context();
   toast('Cargando «' + record.title + '»…', true);
   try {
-    book = await openEpub(await record.file.arrayBuffer());
+    const opened = await openEpub(await record.file.arrayBuffer());
+    $('toast').hidden = true;
+    let mood = Store.mood(record.id);
+    if (!MOODS.some(m => m[0] === mood)) {
+      mood = await askMood(opened.title);
+      Store.setMood(record.id, mood);
+    }
+    book = opened;
     bookId = record.id;
+    setMood(mood);
     chapter = -1;
     Store.save({ ...record, opened: Date.now() }).catch(console.error);
-    $('toast').hidden = true;
     library.hidden = true;
     game.hidden = false;
     fitScene();
@@ -286,7 +335,7 @@ function paintScene(force) {
   chapter = c;
   $('speaker').textContent = book.chapters[c].title;
   const own = ownBackdrop(c);
-  // La música y la luz del bosque rotan por capítulos, sea cual sea el fondo.
+  // La música y el cielo del ventanal rotan por capítulos, sea cual sea el fondo.
   const scene = Scene.NAMES[c % Scene.NAMES.length];
   showBackdrop(own);
   Scene.set(scene, c + 1);
@@ -577,7 +626,9 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) {
 
 /* ---------- Inicio ---------- */
 Scene.init($('scene'));
+Scene.start().catch(console.error); // sin Phaser se ve el lugar, sin personaje
 fitScene();
+setupMoods();
 setupSettings();
 applySettings();
 loadBackdrops().catch(console.error);

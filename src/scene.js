@@ -1,7 +1,9 @@
-import { createReader } from './reader.js';
+import { createReader, TICK } from './reader.js';
 import { createPlaces } from './places.js';
 
-/* Escenario pixel art dibujado por código. Se compone a la medida de la pantalla
+/* Escenario pixel art: el fondo y la hoguera se dibujan aquí, por código, y stage.js los pone en pantalla
+   con Phaser junto al personaje. Mientras Phaser carga, o si no puede, se ve directamente este lienzo.
+   Se compone a la medida de la pantalla
    (con píxeles enteros), así la hoguera y el personaje caben siempre.
    Los lugares de cada personaje están en places.js. */
 export const Scene = (() => {
@@ -54,7 +56,7 @@ export const Scene = (() => {
   const rgb = {};
   const parse = c => rgb[c] ||= [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
 
-  let canvas, ctx, back, image, W = 0, H = 0, scale = 1, g = {};
+  let element, canvas, ctx, back, image, W = 0, H = 0, scale = 1, g = {};
   let name = NAMES[0], seed = 1, timer = null, t = 1;
   const still = matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -218,7 +220,7 @@ export const Scene = (() => {
 
   function flames() {
     // Al avivar el fuego la llama crece y poco a poco vuelve a su tamaño
-    const { fx, fy } = g, boost = reader.boost(t), tall = (27 + Math.sin(t * .9) * 2) * (1 + boost * .55);
+    const { fx, fy } = g, boost = reader ? reader.boost(t) : 0, tall = (27 + Math.sin(t * .9) * 2) * (1 + boost * .55);
     for (let y = 0; y < tall + 3; y++) {
       const f = y / tall, sway = Math.sin(t * .8 + y * .28) * 2.2 * f;
       const w = 10.5 * Math.pow(Math.max(0, 1 - f), .8) * (.75 + .5 * Math.sin(Math.min(1, f * 3 + .35) * 1.6)) * (1 + boost * .18);
@@ -235,9 +237,9 @@ export const Scene = (() => {
     }
   }
 
-  const reader = createReader(dot);
   const places = createPlaces({ put, dot, tone, noise, fbm, hash, dither, clamp, smooth, foliage, rock, hill, sky, mountains, ground, g, size: () => ({ W, H, seed }), mood: () => PALETTES[name] });
   let place = places.lector; // cada personaje tiene el suyo
+  let who = 'lector', reader = null, stage = null; // los dos últimos llegan con Phaser
 
   function draw() {
     const p = place.palette, { fx, fy } = g;
@@ -255,24 +257,47 @@ export const Scene = (() => {
     flames();
     ctx.drawImage(g.front, 0, 0);
 
-    reader.draw(t, fx - 58, fy + 7);
+    stage?.draw(reader.frame(t), fx - 58, fy + 7);
   }
 
   return {
     NAMES,
     // Con el personaje cambia también el lugar
     character(name) {
-      if (!reader.character(name)) return;
-      place = places[name] || places.lector;
+      const next = places[name] ? name : 'lector';
+      if (next === who) return;
+      who = next;
+      place = places[who];
+      reader?.character(who);
+      stage?.character(who);
       if (W) { render(); draw(); }
     },
     // El personaje reacciona: 'pagina', 'celebrar', 'objeto', 'fuego', 'estirar'. Sin nombre, solo se despierta.
-    react(action) { if (!still.matches && !canvas.hidden) reader.react(action, t); },
-    init(element) {
-      canvas = element;
+    react(action) { if (!still.matches && !element.hidden) reader?.react(action, t); },
+    init(container) {
+      element = container;
+      canvas = document.createElement('canvas');
       ctx = canvas.getContext('2d');
       back = document.createElement('canvas');
-      timer ||= setInterval(() => { if (W && !document.hidden && !still.matches && !canvas.hidden) { t++; reader.tick(t); draw(); } }, 120);
+      element.append(canvas);
+      timer ||= setInterval(() => { if (W && !document.hidden && !still.matches && !element.hidden) { t++; reader?.tick(t); draw(); } }, TICK);
+    },
+    // Phaser pesa más que el resto de la aplicación: se carga aparte, con la biblioteca ya a la vista.
+    async start() {
+      const { createStage } = await import('./stage.js');
+      const next = createStage({
+        parent: element, source: canvas, zoom: scale,
+        onReady(registry) {
+          reader = createReader(registry);
+          reader.character(who);
+          stage = next;
+          stage.character(who);
+          canvas.remove();
+          stage.resize(W, H, scale); // por si la ventana cambió mientras cargaba
+          render();
+          draw();
+        },
+      });
     },
     // Tamaño en píxeles de pantalla; el dibujo usa píxeles de 2, 3, 4… de lado.
     fit(width, height) {
@@ -280,7 +305,8 @@ export const Scene = (() => {
       const w = Math.ceil(width / next), h = Math.max(60, Math.ceil(height / next));
       if (w === W && h === H && next === scale) return;
       W = w; H = h; scale = next;
-      canvas.width = W; canvas.height = H;
+      if (stage) stage.resize(W, H, scale);
+      else { canvas.width = W; canvas.height = H; }
       canvas.style.width = W * scale + 'px';
       canvas.style.height = H * scale + 'px';
       render();
