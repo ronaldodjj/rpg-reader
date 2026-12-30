@@ -34,9 +34,13 @@ export const Store = (() => {
     async remove(id) {
       await run('readwrite', s => s.delete(id));
       localStorage.removeItem('rpg-reader:pos:' + id);
+      localStorage.removeItem('rpg-reader:mood:' + id);
     },
     position: id => read('pos:' + id, null),
     setPosition: (id, at, total) => write('pos:' + id, { at, total }),
+    // Personaje con el que se lee cada libro
+    mood: id => read('mood:' + id, ''),
+    setMood: (id, character) => write('mood:' + id, character),
     settings: () => read('settings', {}),
     setSettings: s => write('settings', s),
   };

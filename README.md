@@ -9,26 +9,28 @@ Lee tus libros EPUB frase a frase, como los diálogos de un RPG pixel art, junto
 ## Qué hace
 
 - **Lectura por frases**, con efecto de máquina de escribir, avance automático, índice de capítulos y barra de progreso. Recuerda por dónde ibas en cada libro.
-- **Seis personajes**, cada uno con sus gestos y su propio lugar animado.
+- **Seis ambientes**, cada uno con su personaje, sus gestos y su propio lugar animado.
 - **Música original** que cambia con los capítulos, crepitar de la hoguera y sonido al escribir. Todo se puede apagar.
 - **Ilustraciones** del libro, con ampliación.
 - **Fondos propios:** usa tus imágenes, una fija o una distinta por capítulo.
 - **Se instala como aplicación** y funciona sin conexión.
 
-## Personajes
+## Ambientes
 
-El fondo cambia al cambiar de personaje, en **Ajustes → Personaje**.
+La primera vez que abres un libro, la aplicación pregunta cómo quieres leerlo. Recuerda la respuesta para ese libro y puedes cambiarla en **Ajustes → Ambiente de este libro**.
+
+![La pregunta «¿Cómo quieres leerlo hoy?» con los seis ambientes](docs/ambientes.png)
 
 ![Los seis personajes, cada uno en su lugar](docs/personajes.png)
 
-| Personaje | Lleva | Lugar |
-| --- | --- | --- |
-| Lector de la capucha | Libro y taza | Biblioteca antigua; por el ventanal se ve el cielo de cada capítulo |
-| Caballero errante | Pergamino y espada | Fortaleza en ruinas bajo un eclipse |
-| Osario, guerrero esqueleto | Pergamino y espada | Cementerio con luna rojiza |
-| Mago del cristal | Grimorio y bastón | Cueva de cristales con un lago subterráneo |
-| Rey cartógrafo | Mapa y cofre | Campamento real junto al mar |
-| Llama del lazo rojo | Librito tejido y mate | Altiplano andino |
+| Ambiente | Personaje | Lleva | Lugar |
+| --- | --- | --- | --- |
+| Tranquilo | Lector de la capucha | Libro y taza | Biblioteca antigua; por el ventanal se ve el cielo de cada capítulo |
+| Épico | Caballero errante | Pergamino y espada | Fortaleza en ruinas bajo un eclipse |
+| Inquietante | Osario, guerrero esqueleto | Pergamino y espada | Cementerio con luna rojiza |
+| Misterioso | Mago del cristal | Grimorio y bastón | Cueva de cristales con un lago subterráneo |
+| Aventurero | Rey cartógrafo | Mapa y cofre | Campamento real junto al mar |
+| Alegre | Llama del lazo rojo | Librito tejido y mate | Altiplano andino |
 
 Pasan página contigo, celebran cada capítulo nuevo, usan su objeto, avivan el fuego y se estiran. Si dejas de leer un rato, se duermen.
 
@@ -55,7 +57,7 @@ Pasan página contigo, celebran cada capítulo nuevo, usan su objeto, avivan el 
 
 ## Desarrollo
 
-Está hecho con JavaScript sin librerías, y [Vite](https://vite.dev) para compilar. Los escenarios, los personajes y la música se generan por código. Hace falta Node.js 22.12 o posterior.
+Está hecho con JavaScript, [Phaser](https://phaser.io) para poner en pantalla la escena y [Vite](https://vite.dev) para compilar. Los textos y los menús son HTML. Los escenarios y la música se generan por código. Hace falta Node.js 22.12 o posterior.
 
 ```bash
 npm install
@@ -71,16 +73,28 @@ npm run dev
 | --- | --- |
 | `src/main.js` | Biblioteca, lectura, ajustes y eventos |
 | `src/epub.js` | Lector de EPUB |
-| `src/scene.js` | Lienzo, hoguera y piezas comunes del paisaje |
+| `src/scene.js` | Hoguera, piezas comunes del paisaje y reloj de la escena |
+| `src/stage.js` | Phaser: el fondo como textura y el personaje encima |
 | `src/places.js` | El lugar de cada personaje |
-| `src/characters.js` | Dibujos y gestos de los personajes |
-| `src/reader.js` | Acciones y animación del personaje |
+| `src/reader.js` | Qué hace el personaje en cada momento |
+| `public/sprites/` | Hojas de los personajes y `registro.json` |
+| `scripts/sprites/` | Dibujos de los que salen esas hojas |
 | `src/music.js` | Música y sonido de la hoguera |
 | `src/store.js`, `src/backdrops.js` | Libros, progreso, ajustes y fondos guardados |
 | `src/sw.js` | Funcionamiento sin conexión |
+
+### Sprites
+
+`npm run sprites` vuelve a generar `public/sprites/` a partir de los dibujos de `scripts/sprites/`, y **sobrescribe** lo que haya. Para usar hojas propias, cambia el PNG y su entrada en `registro.json`:
+
+- `frameWidth`, `frameHeight`: tamaño de cada cuadro.
+- `origen`: píxel del cuadro que coincide con el borde izquierdo del personaje y la línea del suelo.
+- `animaciones`: los `cuadros` de cada una, a `msPorCuadro` (120 ms). `bucle` es el paso al que vuelve al terminar, `azar` marca los gestos que hace por su cuenta y `llamarada` el momento en que aviva la hoguera.
+
+### Publicación
 
 Cada cambio en `main` se publica en GitHub Pages con `.github/workflows/deploy.yml`.
 
 ## Créditos
 
-Tipografía [VT323](src/fonts/VT323-Regular.ttf), con licencia [SIL Open Font License](src/fonts/OFL.txt).
+Tipografía [VT323](src/fonts/VT323-Regular.ttf), con licencia [SIL Open Font License](src/fonts/OFL.txt). Phaser, con licencia MIT.

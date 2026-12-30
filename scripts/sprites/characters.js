@@ -1,4 +1,4 @@
-/* Los personajes: dibujo, gestos y lo que llevan en las manos. reader.js los anima.
+/* Los personajes: dibujo, gestos y lo que llevan en las manos. poses.js los mueve y build.js los pinta en hojas.
    Todos miden 22×25: 12 filas de cabeza y 13 de cuerpo, con los hombros en el mismo sitio.
    headTop: fila donde empieza la cabeza si el sombrero sobresale · lift: cuánto más alza el libro al celebrar.
    poses y extras: animaciones propias, para quien no tiene manos.
@@ -241,7 +241,7 @@ const caballero = {
     px(25, 24, SHADOW, 10, 2);
     caballero.sword(px, 29, 9, Math.PI / 2, 14);
     px(27, 24, '#3a2029', 6, 2);
-    if (t % 50 < 3) px(29, 14 + t % 50 * 3, '#ffffff', 2);
+    if (t % 72 < 3) px(29, 14 + t % 72 * 3, '#ffffff', 2);
   },
   useItem(kit, f) { sharpen(kit, f, caballero); },
   // Sin cara a la vista, se expresa con el brillo de los ojos
@@ -324,13 +324,13 @@ const mago = {
       const half = Math.round(Math.sqrt(d * d - j * j));
       px(x + 1 - half, y + 2 + j, `rgba(110,225,225,${a * glow})`, half * 2);
     }
-    const float = Math.round(Math.sin(t * .2) * .6);
+    const float = Math.round(Math.sin(t * Math.PI / 18) * .6);
     px(x, y - 1 + float, 'o', 2, 7); px(x - 1, y + float, 'o', 4, 5);
     px(x, y + float, 'c', 2, 5); px(x + 1, y + 2 + float, 'C', 1, 3); px(x, y + 1 + float, 'w', 1, 1 + Math.round(glow));
   },
   restingItem({ px }, t) {
     px(26, 24, SHADOW, 8, 2);
-    mago.staff(px, 29, -1, t, .4 + Math.sin(t * .15) * .2);
+    mago.staff(px, 29, -1, t, .4 + Math.sin(t * Math.PI / 18) * .2);
   },
   // Lo alza, el cristal se enciende y unas luces giran a su alrededor
   useItem({ px, rows, arm }, f, t) {
@@ -520,7 +520,7 @@ const rey = {
   restingItem({ px }, t) {
     px(24, 24, SHADOW, 12, 2);
     rey.chest(px, 25, 17, false);
-    if (t % 60 < 3) px(30, 19, '#ffffff');
+    if (t % 72 < 3) px(30, 19, '#ffffff');
   },
   // Abre el cofre, saca una moneda y la lanza al aire un par de veces
   useItem({ px, rows, arm }, f) {
@@ -671,7 +671,7 @@ const llama = {
   extras: { escupir: 30, masticar: 30, orejas: 22, sacudirse: 40 },
   poses: {
     leer(kit, f, t) {
-      llama.pose(kit, { x: NEAR.x, y: NEAR.y + (t % 24 < 12 ? 0 : 1) }, { face: t % 34 ? '' : 'cerrados' });
+      llama.pose(kit, { x: NEAR.x, y: NEAR.y + (t % 24 < 12 ? 0 : 1) }, { face: t % 36 - 18 ? '' : 'cerrados' });
     },
     // Baja el hocico y empuja la hoja
     pagina(kit, f) {
@@ -732,11 +732,11 @@ const llama = {
     // Cabecea y acaba con la cabeza sobre la manta
     dormir(kit, f, t) {
       const nod = f < 24 ? (f % 12 < 8 ? Math.min(3, Math.floor(f % 12 / 2)) : 0) : 0, down = ease((f - 24) / 10);
-      const at = glide({ x: NEAR.x, y: NEAR.y + nod }, { x: 3, y: 9 + (t % 30 < 15 ? 0 : 1) }, down);
+      const at = glide({ x: NEAR.x, y: NEAR.y + nod }, { x: 3, y: 9 + (t % 36 < 18 ? 0 : 1) }, down);
       llama.pose(kit, at, { face: f > 23 || nod > 1 ? 'cerrados' : '', ears: f > 23 ? [0, 0] : [1, 1] });
       if (f > 36) for (let i = 0; i < 3; i++) {
-        const life = (f - 37 + i * 14) % 42;
-        if (f - 37 < (3 - i) % 3 * 14) continue;
+        const life = (f - 37 + i * 12) % 36 * 7 / 6;
+        if (f - 37 < (3 - i) % 3 * 12) continue;
         kit.letterZ(21 + life * .25 + Math.sin(life * .25) * 2, 5 - life * .55, life < 12 ? 3 : life < 26 ? 4 : 5, `rgba(243,227,207,${clamp(1.3 - life / 38)})`);
       }
     },

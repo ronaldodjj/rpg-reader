@@ -1,9 +1,10 @@
 import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { defineConfig } from 'vite';
 
 // Archivos de public/ que la aplicación necesita sin conexión.
-const PUBLIC = ['manifest.webmanifest', 'icons/192.png', 'icons/512.png', 'icons/apple.png'];
+const PUBLIC = ['manifest.webmanifest', 'icons/192.png', 'icons/512.png', 'icons/apple.png',
+  ...readdirSync('public/sprites').map(f => 'sprites/' + f)];
 
 // Genera sw.js con la lista de archivos compilados y una versión que cambia con su contenido.
 const serviceWorker = {
@@ -25,4 +26,5 @@ const serviceWorker = {
 };
 
 // Rutas relativas: funciona en usuario.github.io/<cualquier-repo>/ sin cambiar nada.
-export default defineConfig({ base: './', plugins: [serviceWorker] });
+// Phaser va en su propio archivo, que se carga después: su tamaño es el esperado.
+export default defineConfig({ base: './', plugins: [serviceWorker], build: { chunkSizeWarningLimit: 1500 } });

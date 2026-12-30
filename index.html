@@ -16,7 +16,7 @@
   <link rel="stylesheet" href="/src/style.css">
 </head>
 <body>
-  <canvas id="scene" width="320" height="180" aria-hidden="true"></canvas>
+  <div id="scene" aria-hidden="true"></div>
   <img id="backdrop" alt="" hidden>
 
   <main id="library">
@@ -55,6 +55,12 @@
     </section>
   </main>
 
+  <dialog id="mood" class="panel" aria-labelledby="mood-title" aria-describedby="mood-book">
+    <h2 id="mood-title">¿Cómo quieres leerlo hoy?</h2>
+    <p id="mood-book"></p>
+    <ul id="mood-list"></ul>
+  </dialog>
+
   <dialog id="chapters" class="panel" aria-labelledby="chapters-title">
     <header><h2 id="chapters-title">Capítulos</h2><button data-close>Cerrar</button></header>
     <ol id="chapter-list"></ol>
@@ -85,15 +91,8 @@
           <option value="46">Enorme</option>
         </select>
       </label>
-      <label>Personaje
-        <select name="character">
-          <option value="lector">Lector de la capucha</option>
-          <option value="caballero">Caballero errante</option>
-          <option value="esqueleto">Osario, guerrero esqueleto</option>
-          <option value="mago">Mago del cristal</option>
-          <option value="rey">Rey cartógrafo</option>
-          <option value="llama">Llama del lazo rojo</option>
-        </select>
+      <label>Ambiente de este libro
+        <select name="character"></select>
       </label>
       <label class="check"><input type="checkbox" name="music"> Música</label>
       <label class="check"><input type="checkbox" name="fire"> Crepitar de la hoguera</label>
