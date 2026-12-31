@@ -50,14 +50,14 @@ function draw(p) {
     part(capsule(...fh, 2.3, fh[0] + 1, fh[1], 2.2), ST, { round: 2.2, lit: 1 });
   });
   shift(0, LOW + p.by, () => {
-  part(poly([[41, 31], [46, 29.5], [51, 33], [52, 39], [47, 41], [42, 38]]), ST, { round: 4, lit: .85 });
-  line(44, 36.5, 51.5, 35.5, INK);
+  part(poly([[43, 30.6], [48, 29.4], [53, 32.6], [54, 38.4], [49, 40.6], [44, 38]]), ST, { round: 4, lit: .85 });
+  line(46, 36.4, 53.6, 35.4, INK);
   });
 
   /* --- Torso: malla oscura y sobreveste roja --- */
   shift(0, LOW + p.by, () => {
-  part(poly([[24, 33], [33, 28], [42, 28], [48, 33], [48, 44], [46, 53], [26, 54], [23, 44]]), BK, { round: 6, lit: 1 });
-  part(poly([[28, 30], [33, 28], [42, 28], [46.5, 32], [46.6, 42], [45, 53], [27, 54], [26, 42]]), RD, { round: 9, lit: 1.1, bump: (x, y) => Math.sin(x * .8 + y * .12) * .3 });
+  part(poly([[21, 34], [30, 28.4], [43, 28.4], [50, 33], [49, 44], [46, 53], [27, 54], [23, 44]]), BK, { round: 6, lit: 1 });
+  part(poly([[25, 31], [31, 28.4], [43, 28.4], [48, 32], [47.4, 42], [45, 53], [28, 54], [25, 42]]), RD, { round: 9, lit: 1.1, bump: (x, y) => Math.sin(x * .8 + y * .12) * .3 });
   // correa del cuello con hebilla
   line(30, 32, 44, 31, '#1e100e'); line(30, 33, 44, 32, '#4a2a1c'); set(39, 32, SILVER); set(40, 31, SILVER); set(40, 32, '#8d8078');
   // escudo negro con una bestia rampante de plata
@@ -69,13 +69,15 @@ function draw(p) {
   /* --- Pierna cercana, cruzada por delante, y faldón rojo encima --- */
   part(poly([[56, 71.6], [60, 70.8], [66, 73], [68, 75.4], [66.6, 77], [55, 77]]), ST, { round: 2.6, lit: 1.1 });
   line(59, 72, 60.6, 76, INK); line(62.6, 72.6, 64, 76, INK);
-  part(capsule(49, 72.4, 3.9, 57, 74, 3), ST, { round: 3.6, lit: 1.12 });
-  part(poly([[20, 67], [28, 64], [44, 66], [48, 72], [44, 77], [20, 77], [16, 73]]), BK, { round: 4, lit: 1.15, bump: (x, y) => Math.sin(x * 1.15 - y * .1) * .6 });
-  part(poly([[21, 65], [30, 62.6], [43, 63.4], [50, 66], [50, 70], [44, 73], [37, 74.6], [29, 74], [21, 74], [18, 70]]), RD, { round: 5, lit: 1.14, bump: (x, y) => Math.sin(x * .7 + y * .55) * .5 });
-  trim([[20, 74], [29, 74], [37, 74.6], [44, 73], [50, 70]]);
+  part(capsule(48, 71.4, 4.8, 58, 73.6, 3.5), ST, { round: 3.6, lit: 1.12 });
+  part(capsule(30, 70, 6, 48, 69.4, 5), ST, { round: 5, lit: 1.08 }); // quijote
+  line(42, 65.6, 43.4, 74, INK); line(33, 67, 41, 66.6, ST[5]);
+  part(poly([[19, 67], [27, 64], [36, 65], [38, 70], [33, 76], [25, 77], [17, 76.6], [15, 73]]), BK, { round: 4, lit: 1.15, bump: (x, y) => Math.sin(x * 1.15 - y * .1) * .6 });
+  part(poly([[20, 65], [30, 62.6], [41, 63.4], [42, 67], [38, 71], [32, 74.4], [24, 75], [17, 72]]), RD, { round: 5, lit: 1.14, bump: (x, y) => Math.sin(x * .7 + y * .55) * .5 });
+  trim([[17, 72], [24, 75], [32, 74.4], [38, 71], [42, 67]]);
   // escudetes negros junto al ribete
-  for (const [x, y] of [[27, 69.4], [35, 69.6], [42, 68]]) { for (let k = 0; k < 3; k++) line(x, y + k, x + 2 - (k === 2 ? 1 : 0), y + k, BK[1]); set(x + 1, y + 3, SILVER); set(x - 1, y + 1, '#8d8078'); set(x + 3, y + 1, SILVER); }
-  part(poly([[47, 66], [52, 65.4], [55, 68.6], [54, 73], [49.6, 74.4], [46.6, 71]]), ST, { round: 3, lit: 1.2 }); // rodillera
+  for (const [x, y] of [[26, 69.4], [33, 68]]) { for (let k = 0; k < 3; k++) line(x, y + k, x + 2 - (k === 2 ? 1 : 0), y + k, BK[1]); set(x + 1, y + 3, SILVER); set(x - 1, y + 1, '#8d8078'); set(x + 3, y + 1, SILVER); }
+  part(poly([[46, 65], [52, 64], [56, 67.6], [55, 72.6], [50, 74.6], [46, 71]]), ST, { round: 3, lit: 1.2 }); // rodillera
   line(48, 70, 54.4, 69.6, INK); set(52, 67.6, ST[6]);
 
   /* --- Cinturones y bolsa; pergamino, abierto o enrollado en el regazo --- */
@@ -119,31 +121,29 @@ function draw(p) {
     '......0T342...',
     '.......0T4....',
     '........0.....'
-  ].forEach((row, y) => [...row].forEach((c, x) => { if (c !== '.') set(31 + x, 10 + y, c === 'K' ? INK : ST[c === 'T' ? 5 : c === 'W' ? 6 : +c]); })));
+  ].forEach((row, y) => [...row].forEach((c, x) => { if (c !== '.') set(31 + x, 12 + y, c === 'K' ? INK : ST[c === 'T' ? 5 : c === 'W' ? 6 : +c]); })));
 
   /* --- Brazo cercano: malla, codal y guantelete --- */
   shift(0, LOW + p.by, () => {
     const [[ex, ey], [mx, my]] = p.near, len = Math.hypot(mx - ex, my - ey) || 1, ux = (mx - ex) / len, uy = (my - ey) / len;
     const on = (d, w = 0) => [ex + ux * d - uy * w, ey + uy * d + ux * w]; // punto a lo largo del antebrazo
-    part(capsule(23.6, 40, 3.8, ex, ey - 1.6, 3.2), BK, { round: 3, lit: 1.2, bump: (x, y) => ((x + y) & 1) * .5 });
-    part(capsule(...on(1.6), 3.4, ...on(len - 5), 2.6), ST, { round: 3.4, lit: 1.12 });
-    for (const d of [len - 11, len - 8]) line(...on(d, -2.4), ...on(d, 2.4), INK);
-    line(...on(5.5, -1), ...on(len - 13, -1), ST[5]);
-    part(capsule(ex, ey, 3.6, ex + .1, ey, 3.6), ST, { round: 3, lit: 1.1 }); // codal
+    part(capsule(24, 36, 3.6, ex - .6, ey - 1, 2.9), ST, { round: 3.4, lit: 1 });
+    part(capsule(...on(1.6), 2.9, ...on(len - 4), 2.3), ST, { round: 3, lit: 1.15 });
+    line(...on(len - 5, -2), ...on(len - 5, 2), INK);
+    line(...on(4.5, -1), ...on(len - 7, -1), ST[5]);
+    part(capsule(ex, ey, 3.1, ex + .1, ey, 3.1), ST, { round: 2.8, lit: 1.15 }); // codal
     set(ex, ey, INK); set(ex + 1, ey - 1, ST[5]); set(ex + 1, ey, ST[1]);
-    part(capsule(...on(len - 3), 2.6, ...on(len + 1.6), 2.1), ST, { round: 2.4, lit: .95 });
+    part(capsule(...on(len - 2.6), 2.3, ...on(len + 1.4), 2), ST, { round: 2.4, lit: .95 });
     for (const q of [-1.8, .2, 2.2]) line(...on(len + 2.4, q), ...on(len + 5, q), q > 2 ? ST[2] : ST[4]);
     if (p.stone) { const [x, y] = on(len + 4); for (let q = 0; q < 3; q++) line(x - 1, y + q - 1, x + 3, y + q - 1, q ? '#5a5148' : '#94836e'); }
   });
 
   /* --- Hombrera grande en láminas --- */
   shift(0, LOW + p.by, () => {
-  [[[18, 41], [28, 40.6], [28.4, 44], [24, 46.6], [18.6, 45]], [[17, 37.4], [29, 36.6], [29.6, 40.8], [24, 43], [17.4, 42]], [[16.6, 33.6], [29.8, 32.6], [30.6, 37], [24, 39.6], [16.4, 38.6]]]
-    .forEach(pts => { part(poly(pts), ST, { round: 3, lit: 1.18 }); set(19, pts[0][1] + 2, ST[4]); set(27, pts[0][1] + 2, ST[6]); });
-  part(poly([[17.4, 35.4], [18.6, 30], [22.6, 26.4], [28, 26.2], [31, 29.6], [31.4, 34], [25, 36.4]]), ST, { round: 5, lit: 1.24 });
-  line(18, 34.4, 31, 33, ST[1]); line(21, 29.4, 29, 28.6, ST[5]); line(24, 31.6, 30, 31, ST[2]);
-  part(poly([[27, 24.6], [31.6, 23.6], [33, 27.6], [31.6, 30], [28.6, 29]]), ST, { round: 2, lit: 1.1 }); // guardacuello
-
+  [[[18.6, 38.6], [28.4, 38], [28.6, 41], [24, 42.8], [19.2, 41.8]], [[17.8, 35.6], [29.6, 34.8], [30, 38.2], [24, 40], [18, 39.2]]]
+    .forEach(pts => { part(poly(pts), ST, { round: 2.6, lit: 1.18 }); set(20, pts[0][1] + 2, ST[4]); set(27, pts[0][1] + 1.6, ST[6]); });
+  part(poly([[17.6, 36], [18.8, 31.4], [22.4, 28.4], [27.6, 28], [31, 30.6], [31.6, 34.4], [25, 36.8]]), ST, { round: 4.6, lit: 1.24 });
+  line(18.6, 35, 31, 33.6, ST[1]); line(21.6, 30.8, 28.6, 30, ST[5]);
   });
 
   k.rim(undefined, undefined, 62, 60);
@@ -152,29 +152,29 @@ function draw(p) {
 }
 
 /* ---------- Poses ---------- */
-const READ = { by: 0, hx: 0, hy: 0, glow: 0, near: [[24.4, 51.6], [47, 49]], far: [[51, 44], [53, 44]], sheet: { x: 0, y: 0, line: 0 }, tilt: 0 };
-const REST = { ...READ, near: [[23.4, 51.6], [41, 52]], far: [[50, 45], [52, 52]], sheet: null }; // la otra mano, en la rodilla
+const READ = { by: 0, hx: 0, hy: 0, glow: 0, near: [[29.5, 48.5], [45.5, 46.5]], far: [[51, 44], [53, 44]], sheet: { x: 0, y: 0, line: 0 }, tilt: 0 };
+const REST = { ...READ, near: [[28, 48.5], [41, 52]], far: [[50, 45], [52, 52]], sheet: null }; // la otra mano, en la rodilla
 
 const POSES = {
   leer: t => ({ ...READ, by: breathe(t), hy: t % 36 > 19 && t % 36 < 34 ? 1 : 0, glow: flicker(t), glint: t > 40 && t < 45 ? t - 40 : 0 }),
   // La mano baja por el pergamino y el texto corre
   pagina(f) {
     const k = Math.sin(f / 6 * Math.PI);
-    return { ...READ, near: arm(READ.near, [[24.4, 52], [47, 54]], k), sheet: { x: 0, y: 0, line: f > 1 ? f + 2 : 0 }, hy: f > 1 && f < 5 ? 1 : 0 };
+    return { ...READ, near: arm(READ.near, [[29.5, 49.5], [45.5, 52]], k), sheet: { x: 0, y: 0, line: f > 1 ? f + 2 : 0 }, hy: f > 1 && f < 5 ? 1 : 0 };
   },
   // Celebra con sobriedad: puño al escudo, inclina la cabeza y suben pavesas
   celebrar(f) {
     const k = ease(Math.min(f / 5, (26 - f) / 5));
-    return { ...REST, near: arm(REST.near, [[24, 52], [36, 43]], k), hy: Math.round(2 * k), hx: k > .6 ? 1 : 0, glow: f % 4 < 2 ? 1 : 0, glint: f > 8 && f < 13 ? f - 8 : 0, sparks: rising(f, EMBER) };
+    return { ...REST, near: arm(REST.near, [[27, 48.5], [36, 41]], k), hy: Math.round(2 * k), hx: k > .6 ? 1 : 0, glow: f % 4 < 2 ? 1 : 0, glint: f > 8 && f < 13 ? f - 8 : 0, sparks: rising(f, EMBER) };
   },
   // Inclina la espada hacia sí y la afila con la piedra
   objeto(f) {
     const reach = ease(Math.min(f / 5, (40 - f) / 5)), k = ease(Math.min((f - 5) / 5, (35 - f) / 5)), tilt = Math.round(k * 7) / 7 * .3;
     // La mano lejana sigue la empuñadura mientras la espada gira sobre la punta
-    const grip = [73.6 - 50 * Math.sin(tilt) - 1, 76 - LOW - 50 * Math.cos(tilt)], work = k > .95;
+    const grip = [73.6 - 47 * Math.sin(tilt) - 1, 76 - LOW - 47 * Math.cos(tilt)], work = k > .95;
     const s = work ? (f % 6 < 3 ? f % 6 / 2 : (5 - f % 6) / 2) : 0, sparks = [];
     if (work) for (let i = 0; i < 4; i++) if (hash(f, i) > .35) sparks.push([67 + s * 2 + hash(f, i + 9) * 6, 58 + s * 8 + hash(f, i + 20) * 5, EMBER[i % 3]]);
-    return { ...REST, far: arm(REST.far, [[57, 36], grip], reach), near: arm(REST.near, [[33, 51], [59 + s * 2, 43 + s * 8]], k), tilt, stone: k > .3, hy: work ? 1 : 0, hx: work ? 1 : 0, glow: flicker(f), sparks };
+    return { ...REST, far: arm(REST.far, [[57, 36], grip], reach), near: arm(REST.near, [[41, 47], [59 + s * 2, 43 + s * 8]], k), tilt, stone: k > .3, hy: work ? 1 : 0, hx: work ? 1 : 0, glow: flicker(f), sparks };
   },
   // Toma una rama del suelo, coge impulso y la echa al fuego
   fuego(f) {
@@ -187,14 +187,14 @@ const POSES = {
   // Baja el pergamino, se yergue y mira al eclipse
   estirar(f) {
     const k = ease(Math.min(f / 6, (30 - f) / 6)), d = Math.round(k * 5);
-    return { ...READ, by: -Math.round(k * 2), hy: -Math.round(k), hx: k > .5 ? 1 : 0, near: arm(READ.near, [[24.4, 52.6], [47, 54]], k), far: arm(READ.far, [[51, 47], [53, 50]], k), sheet: { x: 0, y: d, line: 0 }, breath: f > 11 && f < 20 ? f - 11 : 0 };
+    return { ...READ, by: -Math.round(k * 2), hy: -Math.round(k), hx: k > .5 ? 1 : 0, near: arm(READ.near, [[29.5, 50.5], [45.5, 52.5]], k), far: arm(READ.far, [[51, 47], [53, 50]], k), sheet: { x: 0, y: d, line: 0 }, breath: f > 11 && f < 20 ? f - 11 : 0 };
   },
   despertar: f => ({ ...READ, by: f < 3 ? -2 : f < 6 ? -1 : 0, hy: f < 4 ? -1 : 0, glow: f < 5 ? 1 : 0 }),
   // Cabecea y se queda dormido, con la barbilla en el pecho
   dormir(f) {
     const deep = f >= 24, nod = deep ? 3 : f % 12 < 8 ? Math.min(2, Math.floor(f % 12 / 3)) : 0;
     const down = deep ? 3 : 0;
-    return { ...READ, by: deep ? breathe(f) : 0, hy: nod, hx: nod > 1 ? 1 : 0, near: arm(READ.near, [[24.4, 52.4], [47, 52]], down / 3), far: arm(READ.far, [[51, 46], [53, 47]], down / 3), sheet: { x: 0, y: down, line: 0 }, glow: flicker(f), breath: deep && f % 36 < 9 ? f % 36 : 0 };
+    return { ...READ, by: deep ? breathe(f) : 0, hy: nod, hx: nod > 1 ? 1 : 0, near: arm(READ.near, [[29.5, 50], [45.5, 49.5]], down / 3), far: arm(READ.far, [[51, 46], [53, 47]], down / 3), sheet: { x: 0, y: down, line: 0 }, glow: flicker(f), breath: deep && f % 36 < 9 ? f % 36 : 0 };
   },
 };
 
