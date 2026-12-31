@@ -1,6 +1,6 @@
 /* El copista de la capucha roja: hábito raído, códice y una taza que humea. */
 import { INK, RAMPS, arm, capsule, ease, figure, poly } from './engine.js';
-import { chair, closedBook, codex, folds, gestures, seated } from './seated.js';
+import { LOW, closedBook, codex, folds, gestures, rug, seated } from './seated.js';
 
 const { skin: SK, red: RD, leather: RU, gold: GO, page: BO, black: BK } = RAMPS;
 const CLAY = ['#140f10', '#2b2322', '#4c3d38', '#75604f', '#a88c6a', '#dcc394'];
@@ -28,18 +28,16 @@ const mug = (k, x, y) => {
 
 const draw = p => seated(p, {
   robe: RD, arm: { ramp: RD, hand: SK, cuff: '#1c0a0c' }, mouth: [47, 27],
-  // Butaca de madera con cojines verdes, y un par de libros debajo
-  seat(k) {
-    k.part(poly([[22, 73], [37, 73], [37, 77], [22, 77]]), RD, { round: 1.6, lit: .8 }); k.line(24, 75, 36, 75, BO[2]);
-    chair(k, { cushion: ['#0a0f0d', '#16211b', '#26382c', '#3c5340', '#5e7454', '#8f9a6e'], trim: GO[3] });
-  },
+  // Un cojín verde, gastado
+  seat: k => rug(k, ['#0a0f0d', '#16211b', '#26382c', '#3c5340', '#5e7454', '#8f9a6e'], GO[2]),
+  back(k) { k.part(poly([[19, 38], [28, 40], [29, 56], [24, 62.6], [13, 62.6], [9, 60], [14, 50]]), RD, { round: 5, lit: .8, bump: folds }); },
   item(k, p) {
     // Mesita de libros con la taza
     k.part(poly([[68, 72], [82, 72], [82, 77], [68, 77]]), RU, { round: 2, lit: .7 }); k.line(70, 74, 81, 74, BO[2]);
     k.part(poly([[70, 68], [81, 68], [81, 72], [70, 72]]), ['#0c0f12', '#1a2228', '#2c3a40', '#43545a', '#66787a'], { round: 2, lit: .8 }); k.line(71, 70, 80, 70, BO[2]);
     if (!p.mug) mug(k, 75, 64);
   },
-  belt(k) { k.line(26, 51, 45, 50, '#b79c6c'); k.line(26, 52, 45, 51, '#54432f'); k.line(43, 52, 44, 62, '#b79c6c'); k.line(45, 52, 47, 59, '#85704d'); k.set(44, 63, '#e0c993'); k.set(47, 60, '#b79c6c'); },
+  belt(k) { k.line(26, 51, 45, 50, '#b79c6c'); k.line(26, 52, 45, 51, '#54432f'); k.line(41, 52, 42, 59, '#b79c6c'); k.line(43, 52, 45, 57, '#85704d'); k.set(42, 60, '#e0c993'); k.set(45, 58, '#b79c6c'); },
   text: (k, t) => codex(k, t, { cover: ['#0c0f12', '#1a2228', '#2c3a40', '#43545a', '#66787a', '#93a09a'] }),
   closed: k => closedBook(k, ['#0c0f12', '#1a2228', '#2c3a40', '#43545a', '#66787a', '#93a09a'], GO[4]),
   head(k, p) {
@@ -66,11 +64,11 @@ const poses = gestures({
   motes: ['#fff0b8', '#e0b04a', '#8a5a1c'], own: { leer: steam, dormir: steam, pagina: () => steam(0), celebrar: steam },
   // Alarga la mano, bebe despacio y la devuelve a su sitio
   item(f, REST) {
-    const rest = [REST.far[0], REST.far[1]], reach = [[58, 48], [70, 63]], lip = [[54, 41], [53, 30]];
+    const rest = [REST.far[0], REST.far[1]], reach = [[58, 45], [70, 49]], lip = [[54, 41], [53, 30]];
     const a = f < 7 ? arm(rest, reach, ease(f / 6)) : f < 15 ? arm(reach, lip, ease((f - 6) / 7)) : f < 26 ? lip : f < 34 ? arm(lip, reach, ease((f - 25) / 7)) : arm(reach, rest, ease((f - 33) / 6));
     const held = f > 6 && f < 33, sip = f > 14 && f < 24;
-    return { ...REST, far: a, mug: held ? [a[1][0] + (sip ? -2 : 1), a[1][1] - 1] : null, sip, face: sip ? 'shut' : '', hx: sip ? 1 : 0, ...steam(f) };
+    return { ...REST, far: a, mug: held ? [a[1][0] + (sip ? -2 : 1), a[1][1] - 1 + LOW] : null, sip, face: sip ? 'shut' : '', hx: sip ? 1 : 0, ...steam(f) };
   },
 });
 for (const n of ['fuego', 'estirar', 'despertar']) { const pose = poses[n]; poses[n] = f => ({ ...pose(f), ...steam(f) }); }
-export const lector = figure(draw, poses, [15, 4]);
+export const lector = figure(draw, poses, [15, 4 + LOW]);

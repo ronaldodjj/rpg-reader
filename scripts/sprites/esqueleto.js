@@ -1,6 +1,6 @@
 /* Osario: huesos con manto raído, aureola de oro y una brasa que le arde en el pecho. */
 import { INK, RAMPS, arm, capsule, ease, figure, flicker, hash, noise, poly } from './engine.js';
-import { chair, folds, gestures, rolled, seated, sheet } from './seated.js';
+import { LOW, folds, gestures, rolled, rug, seated, sheet } from './seated.js';
 
 const { bone: BN, black: BK, gold: GO, rock: RO, steel: ST } = RAMPS;
 const MANTLE = ['#0b070e', '#1a0f1b', '#2f1a2b', '#4a283a', '#6e3d48', '#a0645a'];
@@ -30,16 +30,18 @@ const littleSkull = ['.1233.', '123344', '1kk3kk', '1kk3kk', '.13k3.', '..k3k.']
 
 const draw = p => seated(p, {
   robe: MANTLE, arm: { ramp: MANTLE, hand: BN, bone: true, lit: 1.2 }, cold: '#5a6076',
-  // Sitial de piedra con cráneos y, detrás de la cabeza, la aureola lisa
+  // Se sienta en su mortaja, entre cráneos; detrás de la cabeza, la aureola lisa
   seat(k) {
-    chair(k, { solid: true, frame: RO, cushion: MANTLE });
-    for (const [x, y] of [[11, 70], [18, 70], [25, 70], [32, 70], [38, 70]]) k.grid(littleSkull, x, y, SKULL);
+    for (const [x, y] of [[3, 70], [9, 71]]) k.grid(littleSkull, x, y, SKULL);
+    rug(k, MANTLE);
+  },
+  back(k) {
     const hx = 35.5 + p.hx * .5, hy = 17 + p.by + p.hy * .5;
     for (let a = 0; a < 360; a += 2) { const c = Math.cos(a / 57.3), s = Math.sin(a / 57.3), n = (c * .6 - s * .5 + 1) / 2; k.set(hx + c * 14, hy + s * 14, GO[1 + Math.round(n * 3)]); k.set(hx + c * 13, hy + s * 13, GO[Math.round(n * 3)]); if (a % 24 < 10) k.set(hx + c * 11, hy + s * 11, GO[1]); }
+    k.part(poly([[19, 38], [29, 40], [30, 58], [26, 62.6], [23, 58], [20, 63], [16, 59], [13, 63], [9, 61], [14, 50]]), MANTLE, { round: 5, lit: .85, bump: folds });
   },
   farLeg(k) {
-    k.part(capsule(38, 55, 2.2, 55, 54, 1.8), BN, { round: 2, lit: .6 });
-    k.part(capsule(56, 55, 2.2, 67, 72, 1.4), BN, { round: 2, lit: .65 }); k.part(poly([[66, 71], [69, 68], [72, 66], [73.6, 67], [71, 76.6], [67, 77]]), BN, { round: 1.6, lit: .65 });
+    k.part(capsule(38, 68, 2.4, 59, 67.4, 2), BN, { round: 2, lit: .65 }); k.part(capsule(60, 68, 2.4, 44, 75, 1.5), BN, { round: 2, lit: .6 });
   },
   // Espada mellada, clavada
   item(k) {
@@ -59,10 +61,9 @@ const draw = p => seated(p, {
     k.part(poly([[30, 49], [45, 48], [47, 53], [41, 56], [31, 55]]), BN, { round: 2.6, lit: .9 });
   },
   skirt(k) {
-    k.part(capsule(32, 56, 2.6, 50, 56, 2.2), BN, { round: 2.2, lit: 1 });
-    k.part(capsule(51, 57, 2.8, 61, 73, 1.6), BN, { round: 2.2, lit: 1.1 }); k.line(53, 61, 59.6, 71.6, BN[1]);
-    k.part(poly([[59, 73], [63, 70], [66.6, 68], [68, 69.4], [65.6, 76.6], [60, 77]]), BN, { round: 1.8, lit: 1.05 }); k.line(65, 71, 63, 75, BN[1]);
-    k.part(poly([[25, 52], [38, 51], [46, 53], [48, 59], [45, 58], [44, 66], [41, 61], [38, 69], [35, 62], [32, 68], [30, 62], [25, 63]]), MANTLE, { round: 5, lit: 1.1, bump: folds });
+    k.part(poly([[56, 73], [60, 72.4], [66, 74.4], [67, 77], [55, 77]]), BN, { round: 1.8, lit: 1.05 }); k.line(61, 76, 66, 76, BN[1]);
+    k.part(capsule(50, 71.6, 2.8, 58, 74.6, 1.6), BN, { round: 2.2, lit: 1.1 }); k.part(capsule(30, 70, 2.8, 49, 70.6, 2.4), BN, { round: 2.2, lit: 1.05 }); k.part(capsule(50, 71, 3, 50.1, 71, 3), BN, { round: 2.6, lit: 1.2 });
+    k.part(poly([[22, 65], [38, 64], [45, 66], [46, 71], [43, 70], [42, 75], [38, 72], [36, 77], [31, 73], [28, 77], [18, 76], [18, 70]]), MANTLE, { round: 5, lit: 1.15, bump: folds });
   },
   text: (k, t) => sheet(k, t, { torn: 1 }), closed: k => rolled(k, MANTLE[4]),
   head(k) {
@@ -88,9 +89,9 @@ const poses = gestures({
   own: { leer: t => ({ ember: flicker(t) ? 1 : .8 }), dormir: (f, deep) => ({ ember: deep ? (f % 36 < 18 ? .2 : .35) : .6 }), celebrar: (f, k) => ({ ember: 1 + Math.round(k * 2) / 4 }) },
   item(f, REST) {
     const k = ease(Math.min(f / 7, (40 - f) / 7)), a = arm(REST.far, [[54, 45], [60, 37]], k), s = Math.round(ease(Math.min((f - 7) / 6, (34 - f) / 4)) * 4) / 4;
-    const sparks = f > 33 ? [0, 1, 2].map(i => [60 + Math.sin(f + i * 2) * 2, 32 - (f - 33) * 3 - i * 2, '#8cc8b4']) : [];
-    return { ...REST, far: a, hx: k > .6 ? 1 : 0, hy: k > .6 ? 1 : 0, soul: s > 0 ? [62, 34, s] : null, wave: f % 6, ember: s > .5 ? .5 : 1, sparks };
+    const sparks = f > 33 ? [0, 1, 2].map(i => [60 + Math.sin(f + i * 2) * 2, 32 + LOW - (f - 33) * 3 - i * 2, '#8cc8b4']) : [];
+    return { ...REST, far: a, hx: k > .6 ? 1 : 0, hy: k > .6 ? 1 : 0, soul: s > 0 ? [62, 34 + LOW, s] : null, wave: f % 6, ember: s > .5 ? .5 : 1, sparks };
   },
 });
 { const yawn = poses.estirar; poses.estirar = f => ({ ...yawn(f), jaw: f > 9 && f < 21 }); }
-export const esqueleto = figure(draw, poses, [16, 1]);
+export const esqueleto = figure(draw, poses, [16, 1 + LOW]);

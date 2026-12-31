@@ -1,6 +1,6 @@
 /* El rey cartógrafo, sin trono: corona sin brillo, armiño sucio, un mapa y el cofre que le queda. */
 import { INK, RAMPS, arm, capsule, ease, figure, hash, noise, poly } from './engine.js';
-import { chair, folds, gestures, rolled, seated, sheet } from './seated.js';
+import { LOW, folds, gestures, rolled, rug, seated, sheet } from './seated.js';
 
 const { skin: SK, gold: GO, leather: RU, page: BO, steel: ST } = RAMPS;
 const GREEN = ['#070c0c', '#0f1c1a', '#1a302b', '#294a3f', '#46705a', '#83a07a'];
@@ -33,9 +33,9 @@ const chart = (k, line) => { // costas, rumbo y una cruz
 
 const draw = p => seated(p, {
   robe: GREEN, arm: { ramp: GREEN, hand: SK, cuff: GO[3] }, mouth: [48, 25],
-  seat: k => chair(k, { cushion: RAMPS.red, trim: GO[4] }),
-  // El manto cuelga del respaldo hasta el suelo, con su orla de armiño
-  back(k) { k.part(poly([[6, 34], [17, 33], [20, 48], [16, 60], [12, 75], [3, 76], [3, 58]]), RAMPS.red, { round: 4, lit: 1.1, bump: folds }); for (let x = 2; x < 13; x++) { const y = 75 - Math.sin(x * .5); k.line(x, y - 2, x, y + 1, FUR[x > 8 ? 3 : 2]); if (x % 5 === 0) k.set(x, y - 1, INK); } },
+  // Sentado sobre su propio manto, extendido con la orla de armiño
+  seat(k) { rug(k, RAMPS.red); for (let x = 8; x < 70; x++) { const c = FUR[x > 45 ? 4 : x > 22 ? 3 : 2]; k.set(x, 77, c); k.set(x, 76, x % 3 ? c : RAMPS.red[2]); if (x % 6 === 0) k.set(x, 77, INK); } },
+  back(k) { k.part(poly([[17, 38], [29, 40], [30, 56], [24, 61], [13, 62], [6, 60], [12, 50]]), RAMPS.red, { round: 5, lit: .95, bump: folds }); for (let x = 5; x < 24; x++) { k.line(x, 60, x, 62, FUR[x > 16 ? 3 : 2]); if (x % 5 === 0) k.set(x, 61, INK); } },
   item(k) {
     // Cofre: lid lo abre
     const o = p.lid || 0;
@@ -69,10 +69,10 @@ const poses = gestures({
   leafs: false, near: [[25, 51], [47, 49]], far: [[53, 43], [63, 47]],
   // Abre el cofre, saca una moneda y la gira a la luz
   item(f, REST) {
-    const reach = [[58, 48], [68, 60]], look = [[55, 43], [59, 33]];
+    const reach = [[58, 44], [68, 47]], look = [[55, 43], [59, 33]];
     const a = f < 7 ? arm(REST.far, reach, ease(f / 6)) : f < 12 ? reach : f < 19 ? arm(reach, look, ease((f - 11) / 6)) : f < 30 ? look : f < 35 ? arm(look, reach, ease((f - 29) / 5)) : arm(reach, REST.far, ease((f - 34) / 5));
     const lid = Math.round(ease(Math.min((f - 4) / 4, (38 - f) / 3)) * 3) / 3;
-    return { ...REST, far: a, lid, coin: f > 11 && f < 34 ? [a[1][0] + 3, a[1][1] - 3, f > 18 && f < 30 ? [2, 1, 0, 1][(f >> 1) % 4] : 2] : null, hx: f > 5 ? 1 : 0, hy: f > 3 && f < 12 ? 2 : 0, glow: lid > .5 ? 1 : 0 };
+    return { ...REST, far: a, lid, coin: f > 11 && f < 34 ? [a[1][0] + 3, a[1][1] - 3 + LOW, f > 18 && f < 30 ? [2, 1, 0, 1][(f >> 1) % 4] : 2] : null, hx: f > 5 ? 1 : 0, hy: f > 3 && f < 12 ? 2 : 0, glow: lid > .5 ? 1 : 0 };
   },
 });
-export const rey = figure(draw, poses, [16, 1]);
+export const rey = figure(draw, poses, [16, 1 + LOW]);

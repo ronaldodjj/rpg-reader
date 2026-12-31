@@ -4,20 +4,26 @@ import { EMBER, INK, RAMPS, arm, breathe, capsule, createTable, ease, flicker, h
 const { page: BO, rock: RO, black: BK } = RAMPS;
 export const folds = (x, y) => Math.sin(x * .62 - y * .11 + noise(x * .16, y * .09) * 5) * .75;
 
-/* ---------- Textos: se ven de frente, como si asomaran hacia nosotros ---------- */
-// Códice abierto. leaf: la hoja que pasa, de 0 a 1 · line: cambia los renglones
-export function codex(k, { y = 0, leaf = 0, line = 0 }, { cover, ink = BO[1], initial = '#a92a26', page = BO }) {
+export const LOW = 14; // sentados en el suelo: cuánto baja de la mesa de dibujo todo lo que va por encima de las piernas
+
+/* ---------- Textos ---------- */
+// Códice abierto hacia quien lee: a nosotros nos tocan las tapas y el lomo. leaf: la hoja que pasa, de 0 a 1
+export function codex(k, { y = 0, leaf = 0 }, { cover, gilt = RAMPS.gold, page = BO, emblem = [[0, 3], [-1, 5], [1, 5], [0, 4], [0, 5], [0, 6], [0, 7]] }) {
   k.shift(0, y, () => {
-    k.part(poly([[45, 41], [55, 45], [66, 38], [67, 49], [56, 56], [45, 52]]), cover, { round: 2, lit: 1.2 });
-    k.part(poly([[46, 40], [51, 40.4], [55.4, 44], [55, 53.6], [50, 51], [46, 50.6]]), page, { round: 2, lit: 1.5 });
-    k.part(poly([[55.6, 44], [59, 39], [65, 36.6], [65.6, 47], [60, 49.6], [55.2, 53.6]]), page, { round: 2, lit: 1.35 });
-    k.line(55.4, 44, 55, 54, '#4a3520');
-    for (let q = 0; q < 4; q++) {
-      k.line(48, 43 + q * 2, 48 + 2 + hash(q + line, 5) * 3, 43.4 + q * 2, ink);
-      k.line(58, 44 + q * 2 - 1.4, 58 + 3 + hash(q + line, 6) * 2.4, 42 + q * 2 - 1.4, ink);
+    // Canto de las hojas, que asoma por arriba
+    k.part(poly([[47.4, 36], [52, 36.4], [56, 39.4], [60, 35.6], [65, 34], [65, 40], [56, 45], [47.4, 42]]), page, { round: 1.6, lit: 1.35 });
+    k.line(48, 37.4, 55, 40.4, page[2]); k.line(57, 40, 64, 35.6, page[2]);
+    if (leaf > 0 && leaf < 1) { const a = leaf * Math.PI, c = Math.cos(a) * 9, s = Math.sin(a) * 7; k.part(poly([[53.6, 41], [54 + c, 36 - s * .7], [58 + c, 35.4 - s * .7], [58.4, 41]]), page, { round: 1.4, lit: 1.6 }); }
+    k.part(poly([[45.6, 38], [55.6, 41.6], [55.6, 56.6], [45.6, 52.6]]), cover, { round: 1.6, lit: 1.15 });
+    k.part(poly([[56.4, 41.6], [66.6, 36.6], [66.6, 51.4], [56.4, 56.6]]), cover, { round: 1.6, lit: 1.5 });
+    // Lomo con nervios, y filete y florón dorados en cada tapa
+    k.part(capsule(56, 42, 1.3, 56, 56, 1.3), cover, { round: 1.4, lit: 1.7 });
+    for (const q of [44, 48, 52]) k.line(55, q, 57, q, gilt[3]);
+    for (const [x0, x1, m, g] of [[47.4, 53.6, .38, gilt[2]], [58.4, 64.8, -.48, gilt[3]]]) {
+      const at = (x, v) => [x, (m > 0 ? 40.6 : 42.4) + (x - x0) * m + v];
+      k.line(...at(x0, 0), ...at(x1, 0), g); k.line(...at(x0, 10), ...at(x1, 10), g); k.line(...at(x0, 0), ...at(x0, 10), g); k.line(...at(x1, 0), ...at(x1, 10), g);
+      const c = (x0 + x1) / 2; for (const [dx, dy] of emblem) k.set(...at(c + dx, dy), gilt[4]);
     }
-    k.set(48, 43, initial); k.set(48, 44, initial); k.set(49, 43, initial);
-    if (leaf > 0 && leaf < 1) { const a = leaf * Math.PI, c = Math.cos(a) * 9.5, s = Math.sin(a) * 7; k.part(poly([[55.4, 44], [55.4 + c, 41 - s], [55.2 + c, 50 - s], [55, 53.6]]), page, { round: 1.5, lit: 1.6 }); }
   });
 }
 export function closedBook(k, cover, clasp) {
@@ -56,31 +62,38 @@ export function sleeve(k, from, [e, h], { ramp, hand, r = [3.8, 4, 3.2], cuff, l
 }
 
 /* ---------- Cuerpo ---------- */
+// Piernas cruzadas en el suelo: la rodilla lejana, el muslo cercano y el pie que asoma por delante
+export const crossed = {
+  far(k, ramp, lit = .8) { k.part(capsule(36, 67, 6, 59, 69.4, 5), ramp, { round: 4.6, lit, bump: folds }); k.part(capsule(59, 70, 4.6, 48, 74, 3), ramp, { round: 4, lit, bump: folds }); },
+  near(k, ramp, shoe) {
+    k.part(poly([[55, 71.6], [60, 70.6], [66, 73], [67.6, 75.4], [66, 77], [54, 77]]), shoe, { round: 2.2, lit: 1.1 });
+    k.part(capsule(48, 73, 3.8, 56, 74, 3), ramp, { round: 3.4, lit: 1.15, bump: folds });
+    k.part(poly([[20, 66], [27, 62], [40, 62.6], [50, 66], [54, 70.4], [52, 75], [46, 77], [20, 77], [16, 72]]), ramp, { round: 6.4, lit: 1.12, bump: folds });
+  },
+};
+// Lo que hay entre el cuerpo y las losas: un cojín, una piel, una capa doblada
+export function rug(k, ramp, trim) {
+  k.part(poly([[7, 74.6], [13, 71.6], [60, 71.6], [71, 74], [72, 76], [66, 78], [12, 78]]), ramp, { round: 3, lit: 1.15, bump: folds });
+  if (trim) for (let x = 11; x < 69; x += 2) k.set(x, 77, trim);
+}
+
 export function seated(p, c) {
-  const k = createTable(p), up = paint => k.shift(0, p.by, paint), robe = c.robe, under = c.under || BK;
+  const k = createTable(p), low = paint => k.shift(0, LOW, paint), up = paint => k.shift(0, LOW + p.by, paint), robe = c.robe, shoe = c.shoe || RAMPS.leather;
   c.seat(k, p);
-  if (c.back) c.back(k, p);
-  // Pierna lejana, estirada hacia el fuego; objeto y brazo lejano
-  if (c.farLeg) c.farLeg(k); else {
-    k.part(poly([[36, 51], [54, 51], [60, 55], [69, 69], [64, 73], [53, 61], [36, 60]]), under, { round: 4, lit: .8, bump: folds });
-    k.part(poly([[64, 70], [68, 67], [72, 65.6], [74, 68], [72, 76.6], [66, 77]]), c.shoe || RAMPS.leather, { round: 2.4, lit: .75 });
-  }
+  if (c.back) low(() => c.back(k, p));
+  if (c.farLeg) c.farLeg(k); else crossed.far(k, c.under || robe);
   if (c.item) c.item(k, p);
   up(() => sleeve(k, [45, 36], p.far, { ...c.arm, ramp: c.arm.far || c.arm.ramp, lit: .85 }));
-  // Torso
   up(() => { if (c.torso) c.torso(k, p); else k.part(poly([[24, 34], [32, 27.6], [42, 28], [47.4, 33], [47.6, 44], [46, 54], [25, 55], [23, 44]]), robe, { round: 8, lit: 1.05, bump: folds }); });
-  // Falda del hábito y pie cercano
-  if (c.skirt) c.skirt(k, p); else {
-    k.part(poly([[58, 71], [62, 69], [67, 67.6], [69, 70], [67, 76.6], [59, 77]]), c.shoe || RAMPS.leather, { round: 2.4, lit: 1 });
-    k.part(poly([[24, 52], [45, 50.6], [52, 52.6], [56, 57], [60, 64], [64, 70.6], [58, 74], [54, 70], [50, 66], [46, 68], [42, 64], [37, 66], [32, 63], [25, 62]]), robe, { round: 6, lit: 1.1, bump: folds });
-  }
-  if (c.belt) c.belt(k, p);
-  if (p.text) c.text(k, p.text, p); else c.closed(k, p);
-  k.shift(p.hx, p.by + p.hy, () => c.head(k, p));
+  if (c.skirt) c.skirt(k, p); else crossed.near(k, robe, shoe);
+  if (c.belt) low(() => c.belt(k, p));
+  low(() => { if (p.text) c.text(k, p.text, p); else c.closed(k, p); });
+  k.shift(p.hx, LOW + p.by + p.hy, () => c.head(k, p));
   up(() => { sleeve(k, [24.6, 38], p.near, { lit: 1.25, ...c.arm }); if (c.mantle) c.mantle(k, p); });
-  k.rim(c.cold, c.coldLow);
+  k.rim(c.cold, c.coldLow, 62, 60);
   if (c.over) c.over(k, p);
-  k.loose(p, c.mouth);
+  const [mx, my] = c.mouth || [46, 26];
+  k.loose(p, [mx, my + LOW]);
   return k.bake();
 }
 
@@ -105,7 +118,7 @@ export function gestures({ near = [[25, 51], [46, 49]], far = [[52, 44], [59, 48
       const low = [[52, 47], [58, 60]], back = [[52, 40], [53, 29]], cast = [[55, 38], [65, 36]];
       const a = f < 6 ? arm(REST.far, low, ease(f / 5)) : f < 11 ? arm(low, back, ease((f - 5) / 5)) : f < 26 ? arm(back, cast, ease((f - 10) / 2)) : arm(cast, REST.far, ease((f - 26) / 7));
       const [x, y] = a[1], k = (f - 11) / 7;
-      const stick = f < 5 ? null : f < 12 ? [x + 3, y - 1, -.5 - Math.max(0, f - 5) * .1] : f < 18 ? [mix(68, 102, k), mix(34, 66, k) - Math.sin(k * Math.PI) * 16, k * 7] : null;
+      const stick = f < 5 ? null : f < 12 ? [x + 3, y - 1 + LOW, -.5 - Math.max(0, f - 5) * .1] : f < 18 ? [mix(68, 102, k), mix(34 + LOW, 66, k) - Math.sin(k * Math.PI) * 16, k * 7] : null;
       return { ...REST, far: a, stick, hx: f > 10 && f < 24 ? 1 : 0, hy: f > 2 && f < 8 ? 2 : 0, glow: f > 18 && f < 30 ? 1 : 0 };
     },
     // Baja el texto, se yergue y respira hondo
@@ -119,19 +132,4 @@ export function gestures({ near = [[25, 51], [46, 49]], far = [[52, 44], [59, 48
       return { ...READ, by: deep ? breathe(f) : 0, hy: nod, hx: nod > 1 ? 1 : 0, near: [near[0], [near[1][0], near[1][1] + d]], far: [far[0], [far[1][0], far[1][1] + d]], text: { y: d, leaf: 0, line: 0 }, face: nod ? 'shut' : '', glow: flicker(f), breath: sleepy && deep && f % 36 < 9 ? f % 36 : 0, ...own.dormir?.(f, deep) };
     },
   };
-}
-/* Asiento con respaldo reclinado y cojín. De madera se ve el hueco entre las patas; solid lo hace de piedra maciza. */
-export function chair(k, { frame = RAMPS.leather, cushion, solid, trim }) {
-  const grain = solid ? (x, y) => noise(x / 3, y / 3) * 1.6 : (x, y) => Math.sin(x * 1.4 + y * .2) * .3;
-  if (solid) { k.part(poly([[11, 61], [46, 60], [45, 77], [9, 77]]), frame, { round: 3, lit: .95, bump: grain }); k.line(11, 69, 45, 69, INK); }
-  else {
-    for (const x of [20, 39]) k.part(capsule(x, 63, 1.4, x, 74, 1.2), frame, { round: 1.4, lit: .6 });
-    k.line(15, 71, 44, 71, frame[1]); k.line(15, 72, 44, 72, frame[2]);
-    for (const x of [14, 44]) k.part(poly([[x - 2, 62], [x + 2, 62], [x + 1.6, 77], [x - 1.6, 77]]), frame, { round: 1.6, lit: 1.25 });
-  }
-  k.part(poly([[5.6, 31], [7, 26], [11, 23], [16, 23.4], [19.6, 27], [27, 61], [13, 63]]), frame, { round: 3, lit: 1.3, bump: grain });
-  k.part(poly([[9.4, 31], [11.6, 27.4], [15.6, 27.6], [24, 58], [16, 59]]), cushion, { round: 3, lit: 1.2, bump: folds });
-  if (trim) for (const [x, y] of [[8, 28], [11, 25], [15, 25], [18, 28]]) k.set(x, y, trim);
-  k.part(poly([[11, 60], [47, 59], [48, 63.4], [11, 64.4]]), frame, { round: 2, lit: 1.25 });
-  k.part(poly([[15, 56.6], [45, 55.6], [48, 59], [46, 60.6], [14, 61]]), cushion, { round: 2.4, lit: 1.25 });
 }

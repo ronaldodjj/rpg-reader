@@ -1,6 +1,6 @@
 /* El mago del cristal: sombrero ciruela vencido por los años, barba larga y ojos que ya solo ven la luz del cristal. */
 import { INK, RAMPS, arm, capsule, ease, figure, flicker, noise, poly } from './engine.js';
-import { chair, closedBook, codex, folds, gestures, seated } from './seated.js';
+import { LOW, closedBook, codex, folds, gestures, rug, seated } from './seated.js';
 
 const { skin: SK, gold: GO, leather: RU } = RAMPS;
 const PLUM = ['#0c0711', '#1c0f20', '#331a34', '#532a49', '#7c405c', '#b8746e'];
@@ -22,11 +22,12 @@ function staff(k, flare) {
 
 const draw = p => seated(p, {
   robe: PLUM, under: GRAY, arm: { ramp: GRAY, hand: SK, r: [4, 4.6, 4.4], cuff: PLUM[4] }, mouth: [48, 27], cold: '#4f7a86', coldLow: '#2a4450',
-  // Sitial tallado en la roca, con una piel encima
-  seat: k => chair(k, { solid: true, frame: ['#0b0f16', '#151c26', '#243038', '#38474e', '#52636a', '#7d8a86'], cushion: BEARD.map((_, i) => ['#17120f', '#2e241d', '#4c3c2e', '#6e5842', '#94795a', '#c0a27a'][i]), trim: ICE[3] }),
+  // Una piel sobre la piedra húmeda
+  seat: k => rug(k, ['#17120f', '#2e241d', '#4c3c2e', '#6e5842', '#94795a', '#c0a27a']),
+  back(k) { k.part(poly([[19, 38], [29, 40], [30, 56], [24, 62.6], [12, 62.6], [8, 60], [14, 50]]), GRAY, { round: 5, lit: .85, bump: folds }); },
   item: k => staff(k, p.flare || 0),
   belt(k) { k.line(26, 51, 45, 50, RU[4]); k.line(26, 52, 45, 51, RU[1]); k.part(capsule(30, 56, 2.4, 30.1, 57, 2.6), RU, { round: 2 }); k.set(31, 55, GO[3]); k.part(poly([[35, 53], [38, 53], [38, 59], [35, 59]]), ICE, { round: 1.4, lit: .8 }); k.set(36, 52, RU[4]); },
-  text: (k, t) => codex(k, t, { cover: TOME, ink: '#4a6a66', initial: '#2f8a92' }),
+  text: (k, t) => codex(k, t, { cover: TOME, gilt: [ICE[0], ICE[0], ICE[1], ICE[2], ICE[3]], emblem: [[0, 2], [-1, 3], [1, 3], [-2, 5], [2, 5], [0, 5], [-1, 7], [1, 7], [0, 8]] }),
   closed: k => closedBook(k, TOME, ICE[3]),
   head(k) {
     // Cara hundida bajo el ala
@@ -55,4 +56,4 @@ const poses = gestures({
     return { ...REST, far: arm(REST.far, [[59, 42], [71, 38]], k), flare, turn: flare > .5 ? f % 18 : 0, face: flare > .7 ? 'wide' : '', hy: k > .6 ? -1 : 0, glow: flare > .5 ? 1 : 0 };
   },
 });
-export const mago = figure(draw, poses, [17, -11]);
+export const mago = figure(draw, poses, [17, -11 + LOW]);

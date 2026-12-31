@@ -1,7 +1,7 @@
 /* El caballero de la catedral. Solo el yelmo va píxel a píxel.
    POSES dice dónde está cada parte en cada paso; draw la pinta. */
 import { EMBER, INK, RAMPS, arm, breathe, capsule, createTable, ease, figure, flicker, hash, mix, poly, rising } from './engine.js';
-import { chair } from './seated.js';
+import { LOW, rug } from './seated.js';
 
 const { steel: ST, leather: RU, page: BO, gold: GO, rock: RO, red: RD, black: BK } = RAMPS;
 const SILVER = '#c9bba8';
@@ -18,14 +18,13 @@ function draw(p) {
     }
   };
 
-  /* --- Asiento: un sitial del coro de la catedral --- */
-  chair(k, { cushion: ['#0c0a10', '#1a161f', '#2c2632', '#443a44', '#65555a', '#92796c'], trim: GO[3] });
-
-  /* --- Pierna lejana, estirada hacia el fuego --- */
-  part(capsule(36, 55, 4.4, 54, 54, 3.8), ST, { lit: .6, round: 3 });
-  part(capsule(56, 55, 3.6, 66, 70, 2.7), ST, { lit: .62, round: 3 });
-  part(poly([[64, 70], [68, 67], [71.6, 65], [73.6, 67.4], [71.6, 76.4], [66, 77]]), ST, { lit: .62, round: 3 });
-  line(67, 70, 71, 74, INK);
+  /* --- Se sienta en el suelo, sobre su capa doblada, con las piernas cruzadas --- */
+  rug(k, ['#0c0a10', '#1a161f', '#2c2632', '#443a44', '#65555a', '#92796c']);
+  part(poly([[20, 54], [30, 55], [30, 70], [24, 76.6], [13, 76.6], [10, 74], [15, 64]]), BK, { round: 4, lit: 1.1, bump: x => Math.sin(x * 1.3) * .6 });
+  part(capsule(36, 67, 5, 58, 68.4, 4), ST, { lit: .65, round: 3.4 });
+  part(capsule(59, 69.6, 3.8, 47, 74, 2.8), ST, { lit: .6, round: 3 });
+  part(capsule(60, 68.6, 3.8, 60.1, 68.6, 3.8), ST, { lit: .8, round: 3 }); // rodillera lejana
+  line(57, 69, 63, 68.4, INK);
 
   /* --- Espada de guarda curva. La punta no se mueve del suelo --- */
   const drawSword = () => {
@@ -45,18 +44,18 @@ function draw(p) {
 
   /* --- Brazo lejano: hombrera, malla y guantelete --- */
   const [fe, fh] = p.far;
-  shift(0, p.by, () => {
+  shift(0, LOW + p.by, () => {
     part(capsule(46, 37, 3.4, ...fe, 2.8), BK, { round: 3, lit: 1.1, bump: (x, y) => ((x + y) & 1) * .5 });
     part(capsule(...fe, 2.8, ...fh, 2.2), ST, { round: 3, lit: .9 });
     part(capsule(...fh, 2.3, fh[0] + 1, fh[1], 2.2), ST, { round: 2.2, lit: 1 });
   });
-  shift(0, p.by, () => {
+  shift(0, LOW + p.by, () => {
   part(poly([[41, 31], [46, 29.5], [51, 33], [52, 39], [47, 41], [42, 38]]), ST, { round: 4, lit: .85 });
   line(44, 36.5, 51.5, 35.5, INK);
   });
 
   /* --- Torso: malla oscura y sobreveste roja --- */
-  shift(0, p.by, () => {
+  shift(0, LOW + p.by, () => {
   part(poly([[24, 33], [33, 28], [42, 28], [48, 33], [48, 44], [46, 53], [26, 54], [23, 44]]), BK, { round: 6, lit: 1 });
   part(poly([[28, 30], [33, 28], [42, 28], [46.5, 32], [46.6, 42], [45, 53], [27, 54], [26, 42]]), RD, { round: 9, lit: 1.1, bump: (x, y) => Math.sin(x * .8 + y * .12) * .3 });
   // correa del cuello con hebilla
@@ -67,26 +66,25 @@ function draw(p) {
 
   });
 
-  /* --- Faldón: paño negro debajo, pierna y paño rojo encima --- */
-  part(poly([[25, 54], [45, 53], [51, 57], [49, 66], [45, 68], [41, 67], [36, 68], [31, 67], [26, 64]]), BK, { round: 4, lit: 1.15, bump: (x, y) => Math.sin(x * 1.15 - y * .1) * .6 });
-  trim([[27, 64], [31, 66], [36, 67], [41, 66], [45, 67]], false);
-  part(capsule(52, 58, 3.8, 60.6, 70.6, 3), ST, { round: 4, lit: 1.1 });
-  part(poly([[57.6, 71], [62, 68.6], [66.6, 66.6], [69, 69], [67, 76.4], [59, 77]]), ST, { round: 3, lit: 1.05 });
-  line(56, 68, 61, 65, INK); line(58, 71.4, 63.6, 68.4, INK); line(65, 69, 63, 75, ST[1]);
-  part(poly([[25, 52], [45, 51], [52, 53], [53, 57], [47, 60], [41, 62.4], [35, 65], [29, 63], [24, 59]]), RD, { round: 5, lit: 1.12, bump: (x, y) => Math.sin(x * .7 + y * .55) * .5 });
-  trim([[29, 63], [35, 65], [41, 62.4], [47, 60], [53, 57]]);
+  /* --- Pierna cercana, cruzada por delante, y faldón rojo encima --- */
+  part(poly([[56, 71.6], [60, 70.8], [66, 73], [68, 75.4], [66.6, 77], [55, 77]]), ST, { round: 2.6, lit: 1.1 });
+  line(59, 72, 60.6, 76, INK); line(62.6, 72.6, 64, 76, INK);
+  part(capsule(49, 72.4, 3.9, 57, 74, 3), ST, { round: 3.6, lit: 1.12 });
+  part(poly([[20, 67], [28, 64], [44, 66], [48, 72], [44, 77], [20, 77], [16, 73]]), BK, { round: 4, lit: 1.15, bump: (x, y) => Math.sin(x * 1.15 - y * .1) * .6 });
+  part(poly([[21, 65], [30, 62.6], [43, 63.4], [50, 66], [50, 70], [44, 73], [37, 74.6], [29, 74], [21, 74], [18, 70]]), RD, { round: 5, lit: 1.14, bump: (x, y) => Math.sin(x * .7 + y * .55) * .5 });
+  trim([[20, 74], [29, 74], [37, 74.6], [44, 73], [50, 70]]);
   // escudetes negros junto al ribete
-  for (const [x, y] of [[35, 60], [41, 57.6], [46.6, 55.4]]) { for (let k = 0; k < 3; k++) line(x, y + k, x + 2 - (k === 2 ? 1 : 0), y + k, BK[1]); set(x + 1, y + 3, SILVER); set(x - 1, y + 1, '#8d8078'); set(x + 3, y + 1, SILVER); }
-  part(poly([[48, 53], [54, 53.4], [56, 57], [54, 61], [50, 62], [47.4, 58]]), ST, { round: 3, lit: 1.15 }); // rodillera
-  line(49, 57.4, 55, 57.2, INK); set(53, 55, ST[6]);
+  for (const [x, y] of [[27, 69.4], [35, 69.6], [42, 68]]) { for (let k = 0; k < 3; k++) line(x, y + k, x + 2 - (k === 2 ? 1 : 0), y + k, BK[1]); set(x + 1, y + 3, SILVER); set(x - 1, y + 1, '#8d8078'); set(x + 3, y + 1, SILVER); }
+  part(poly([[47, 66], [52, 65.4], [55, 68.6], [54, 73], [49.6, 74.4], [46.6, 71]]), ST, { round: 3, lit: 1.2 }); // rodillera
+  line(48, 70, 54.4, 69.6, INK); set(52, 67.6, ST[6]);
 
-  /* --- Cinturones y bolsa --- */
+  /* --- Cinturones y bolsa; pergamino, abierto o enrollado en el regazo --- */
+  shift(0, LOW, () => {
   line(26, 50, 44, 49, '#5b3220'); line(26, 51, 44, 50, '#2a1511'); line(26, 53, 44, 52, '#74432a'); line(26, 54, 44, 53, '#2a1511');
   for (const [x, y] of [[38, 49], [36, 52]]) { set(x, y, SILVER); set(x + 1, y, '#8d8078'); set(x, y + 1, '#8d8078'); }
   part(poly([[23, 51], [29, 51], [30, 57], [27, 59], [23, 58]]), RU, { round: 2, lit: 1 });
   line(24, 54, 29, 54, INK); set(27, 55, GO[3]);
 
-  /* --- Pergamino, abierto o enrollado en el regazo --- */
   if (p.sheet) shift(p.sheet.x, p.sheet.y, () => {
     part(poly([[51, 35], [62, 32], [63, 45], [62, 52], [59, 56], [54, 57], [52, 47]]), BO, { round: 1.6, lit: 1.7, bump: (x, y) => Math.sin(y * .4) * 1.1 });
     for (let q = 0; q < 6; q++) { const y = 38 + q * 2.6; line(55, y + .6, 55 + 3 + hash(q + p.sheet.line, 2) * 2.6, y - .2, BO[1]); }
@@ -97,11 +95,12 @@ function draw(p) {
     part(capsule(38, 53.4, 2, 52, 51.6, 2), BO, { round: 2, lit: 1.15 });
     line(45, 50.6, 45.6, 54.4, RD[4]); line(46, 50.6, 46.6, 54.4, RD[2]);
   }
+  });
 
   /* --- Yelmo --- */
-  shift(p.hx * .5, p.by + p.hy * .5, () => part(capsule(34.6, 27.4, 4, 40, 26.8, 3.4), BK, { round: 3.4, lit: 1 }));
+  shift(p.hx * .5, LOW + p.by + p.hy * .5, () => part(capsule(34.6, 27.4, 4, 40, 26.8, 3.4), BK, { round: 3.4, lit: 1 }));
   // Cúpula redonda y visera en forma de hoja. 0-6: tono de acero · T reborde · W arista · K hueco
-  shift(p.hx, p.by + p.hy, () => ['....12332.....',
+  shift(p.hx, LOW + p.by + p.hy, () => ['....12332.....',
     '..12233432....',
     '.112233443T...',
     '.11223343T4W..',
@@ -123,7 +122,7 @@ function draw(p) {
   ].forEach((row, y) => [...row].forEach((c, x) => { if (c !== '.') set(31 + x, 10 + y, c === 'K' ? INK : ST[c === 'T' ? 5 : c === 'W' ? 6 : +c]); })));
 
   /* --- Brazo cercano: malla, codal y guantelete --- */
-  shift(0, p.by, () => {
+  shift(0, LOW + p.by, () => {
     const [[ex, ey], [mx, my]] = p.near, len = Math.hypot(mx - ex, my - ey) || 1, ux = (mx - ex) / len, uy = (my - ey) / len;
     const on = (d, w = 0) => [ex + ux * d - uy * w, ey + uy * d + ux * w]; // punto a lo largo del antebrazo
     part(capsule(23.6, 40, 3.8, ex, ey - 1.6, 3.2), BK, { round: 3, lit: 1.2, bump: (x, y) => ((x + y) & 1) * .5 });
@@ -138,7 +137,7 @@ function draw(p) {
   });
 
   /* --- Hombrera grande en láminas --- */
-  shift(0, p.by, () => {
+  shift(0, LOW + p.by, () => {
   [[[18, 41], [28, 40.6], [28.4, 44], [24, 46.6], [18.6, 45]], [[17, 37.4], [29, 36.6], [29.6, 40.8], [24, 43], [17.4, 42]], [[16.6, 33.6], [29.8, 32.6], [30.6, 37], [24, 39.6], [16.4, 38.6]]]
     .forEach(pts => { part(poly(pts), ST, { round: 3, lit: 1.18 }); set(19, pts[0][1] + 2, ST[4]); set(27, pts[0][1] + 2, ST[6]); });
   part(poly([[17.4, 35.4], [18.6, 30], [22.6, 26.4], [28, 26.2], [31, 29.6], [31.4, 34], [25, 36.4]]), ST, { round: 5, lit: 1.24 });
@@ -147,8 +146,8 @@ function draw(p) {
 
   });
 
-  k.rim();
-  k.loose(p);
+  k.rim(undefined, undefined, 62, 60);
+  k.loose(p, [46, 26 + LOW]);
   return k.bake();
 }
 
@@ -172,17 +171,17 @@ const POSES = {
   objeto(f) {
     const reach = ease(Math.min(f / 5, (40 - f) / 5)), k = ease(Math.min((f - 5) / 5, (35 - f) / 5)), tilt = Math.round(k * 7) / 7 * .3;
     // La mano lejana sigue la empuñadura mientras la espada gira sobre la punta
-    const grip = [73.6 - 50 * Math.sin(tilt) - 1, 76 - 50 * Math.cos(tilt)], work = k > .95;
+    const grip = [73.6 - 50 * Math.sin(tilt) - 1, 76 - LOW - 50 * Math.cos(tilt)], work = k > .95;
     const s = work ? (f % 6 < 3 ? f % 6 / 2 : (5 - f % 6) / 2) : 0, sparks = [];
-    if (work) for (let i = 0; i < 4; i++) if (hash(f, i) > .35) sparks.push([63 + s * 3 + hash(f, i + 9) * 7, 46 + s * 9 + hash(f, i + 20) * 5, EMBER[i % 3]]);
-    return { ...REST, far: arm(REST.far, [[56, 38], grip], reach), near: arm(REST.near, [[33, 51], [55 + s * 3, 44 + s * 9]], k), tilt, stone: k > .3, hy: work ? 1 : 0, hx: work ? 1 : 0, glow: flicker(f), sparks };
+    if (work) for (let i = 0; i < 4; i++) if (hash(f, i) > .35) sparks.push([67 + s * 2 + hash(f, i + 9) * 6, 58 + s * 8 + hash(f, i + 20) * 5, EMBER[i % 3]]);
+    return { ...REST, far: arm(REST.far, [[57, 36], grip], reach), near: arm(REST.near, [[33, 51], [59 + s * 2, 43 + s * 8]], k), tilt, stone: k > .3, hy: work ? 1 : 0, hx: work ? 1 : 0, glow: flicker(f), sparks };
   },
   // Toma una rama del suelo, coge impulso y la echa al fuego
   fuego(f) {
     const low = [[52, 47], [58, 60]], back = [[52, 40], [52, 29]], cast = [[55, 38], [65, 36]];
     const a = f < 6 ? arm(REST.far, low, ease(f / 5)) : f < 11 ? arm(low, back, ease((f - 5) / 5)) : f < 26 ? arm(back, cast, ease((f - 10) / 2)) : arm(cast, REST.far, ease((f - 26) / 7));
     const [x, y] = a[1], k = (f - 11) / 7;
-    const stick = f < 5 ? null : f < 12 ? [x + 3, y - 1, -.5 - Math.max(0, f - 5) * .1] : f < 18 ? [mix(68, 102, k), mix(34, 66, k) - Math.sin(k * Math.PI) * 16, k * 7] : null;
+    const stick = f < 5 ? null : f < 12 ? [x + 3, y - 1 + LOW, -.5 - Math.max(0, f - 5) * .1] : f < 18 ? [mix(68, 102, k), mix(34 + LOW, 66, k) - Math.sin(k * Math.PI) * 16, k * 7] : null;
     return { ...REST, far: a, stick, hx: f > 10 && f < 24 ? 1 : 0, hy: f > 2 && f < 8 ? 2 : 0, glow: f > 18 && f < 30 ? 1 : 0 };
   },
   // Baja el pergamino, se yergue y mira al eclipse
@@ -199,4 +198,4 @@ const POSES = {
   },
 };
 
-export const knight = figure(draw, POSES, [16, 5]);
+export const knight = figure(draw, POSES, [16, 5 + LOW]);
