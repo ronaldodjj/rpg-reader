@@ -72,13 +72,13 @@ const registry = { msPorCuadro: 120, personajes: {} }, names = Object.keys(CHARA
 const portraits = Buffer.alloc(PORTRAIT.w * names.length * PORTRAIT.h * 4);
 
 names.forEach((name, n) => {
-  const paint = createPainter(name, dot), seen = new Map(), animaciones = {};
+  // table: personaje que trae sus cuadros ya pintados en una mesa de este tamaño
+  const own = CHARACTERS[name], origin = own.origin || { x: X, y: FOOT }, paint = own.table ? null : createPainter(name, dot), seen = new Map(), animaciones = {};
   let x0 = W, y0 = H, x1 = 0, y1 = 0;
   for (const [pose, { cuadros, ...rest }] of Object.entries(animationsOf(name))) {
     const list = [];
     for (let f = 0; f < cuadros; f++) {
-      table = Buffer.alloc(W * H * 4);
-      paint(pose, f, X, FOOT);
+      if (paint) { table = Buffer.alloc(W * H * 4); paint(pose, f, X, FOOT); } else table = own.table(pose, f);
       const key = table.toString('latin1');
       if (!seen.has(key)) {
         seen.set(key, { at: seen.size, table });
@@ -97,10 +97,10 @@ names.forEach((name, n) => {
   }
   const file = png(sheet, columns * w, rows * h);
   writeFileSync(new URL(name + '.png', OUT), file);
-  registry.personajes[name] = { archivo: name + '.png', frameWidth: w, frameHeight: h, origen: { x: X - x0, y: FOOT - y0 }, animaciones };
+  registry.personajes[name] = { archivo: name + '.png', frameWidth: w, frameHeight: h, origen: { x: origin.x - x0, y: origin.y - y0 }, animaciones };
 
   table = [...seen.values()][0].table;
-  paste(portraits, PORTRAIT.w * names.length, cut(table, W, PORTRAIT), PORTRAIT.w, PORTRAIT.h, n * PORTRAIT.w, 0);
+  paste(portraits, PORTRAIT.w * names.length, cut(table, W, { ...PORTRAIT, ...own.portrait }), PORTRAIT.w, PORTRAIT.h, n * PORTRAIT.w, 0);
   console.log(`${name}: ${seen.size} cuadros de ${w}×${h}, hoja de ${columns * w}×${rows * h}, ${(file.length / 1024).toFixed(1)} KB`);
 });
 

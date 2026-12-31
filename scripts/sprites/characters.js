@@ -3,6 +3,8 @@
    headTop: fila donde empieza la cabeza si el sombrero sobresale · lift: cuánto más alza el libro al celebrar.
    poses y extras: animaciones propias, para quien no tiene manos.
    Letras comunes: o contorno · r manga · s mano (las usa el brazo, que se dibuja aparte). */
+import { knight } from './knight.js';
+
 export const clamp = v => Math.max(0, Math.min(1, v));
 export const mix = (a, b, k) => a + (b - a) * k;
 export const ease = k => { k = clamp(k); return k * k * (3 - 2 * k); };
@@ -158,6 +160,7 @@ function sharpen({ px, rows, arm }, f, who) {
 }
 
 /* ---------- Caballero errante: armadura gastada, pergamino y espada ---------- */
+// Ya no sale en la aplicación (lo sustituye knight.js), pero Osario usa su pergamino y su espada.
 const caballero = {
   colors: {
     o: '#120e1a', k: '#07060d', e: '#8ff0e0', E: '#2f5f66',
@@ -776,4 +779,4 @@ const llama = {
   },
 };
 
-export const CHARACTERS = { lector, caballero, esqueleto, mago, rey, llama };
+export const CHARACTERS = { lector, caballero: knight, esqueleto, mago, rey, llama };

@@ -26,7 +26,7 @@ La primera vez que abres un libro, la aplicación pregunta cómo quieres leerlo.
 | Ambiente | Personaje | Lleva | Lugar |
 | --- | --- | --- | --- |
 | Tranquilo | Lector de la capucha | Libro y taza | Biblioteca antigua; por el ventanal se ve el cielo de cada capítulo |
-| Épico | Caballero errante | Pergamino y espada | Fortaleza en ruinas bajo un eclipse |
+| Épico | Caballero de la catedral | Pergamino y espada | Catedral derruida, con un eclipse en el rosetón |
 | Inquietante | Osario, guerrero esqueleto | Pergamino y espada | Cementerio con luna rojiza |
 | Misterioso | Mago del cristal | Grimorio y bastón | Cueva de cristales con un lago subterráneo |
 | Aventurero | Rey cartógrafo | Mapa y cofre | Campamento real junto al mar |

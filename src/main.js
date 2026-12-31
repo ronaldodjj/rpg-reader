@@ -46,7 +46,7 @@ function setupSettings() {
 /* ---------- Ambiente ---------- */
 const MOODS = [
   ['lector', 'Tranquilo', 'Lector de la capucha'],
-  ['caballero', 'Épico', 'Caballero errante'],
+  ['caballero', 'Épico', 'Caballero de la catedral'],
   ['esqueleto', 'Inquietante', 'Osario, guerrero esqueleto'],
   ['mago', 'Misterioso', 'Mago del cristal'],
   ['rey', 'Aventurero', 'Rey cartógrafo'],

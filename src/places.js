@@ -219,68 +219,169 @@ export function createPlaces(kit) {
     },
   };
 
-  /* ---------- Caballero: fortaleza en ruinas bajo un eclipse ---------- */
-  const ruins = {
+  /* ---------- Caballero: catedral derruida, con el eclipse en el rosetón ---------- */
+  const cathedral = {
     palette: {
-      sky: ['#100e18', '#181420', '#221a28', '#2e2230', '#402a36', '#56343a', '#70423c', '#8c563e', '#a86e44', '#c08a50'],
-      cloud: ['#2a2030', '#3c2a36', '#5a3a3c'], orb: '#0a0810', halo: '#ffb868', sun: false,
-      mountain: ['#1c1824', '#262030', '#382c38', '#544040'], hill: ['#1a1722', '#14121c'],
-      stone: ['#16141e', '#2a2833', '#403d48', '#5e5860', '#84766e'],
-      leaf: ['#12101a', '#1c1822', '#2a242c', '#3c3436'], bark: ['#14101a', '#2a2228', '#44363a', '#6a504a'],
-      grass: ['#15131b', '#23202a', '#363138', '#524a4a'], dirt: ['#2a262e', '#46393a', '#6a4c40', '#946444', '#c08850'],
-      rock: ['#1a1822', '#302d38', '#4c4850', '#786a66'], base: '#0e0c14',
+      sky: ['#0d0b14', '#15111b', '#1f1822', '#2c2028', '#3d2a2e', '#543832', '#704a38', '#8f6040', '#ae7a4a', '#c89858'],
+      cloud: ['#241a24', '#382830', '#5a3c38'], orb: '#07060b', halo: '#ffb868', sun: false,
+      mountain: ['#17131c', '#201a24', '#30262c', '#4a3634'], hill: ['#17131b', '#110e15'],
+      stone: ['#0c0b11', '#17161d', '#25242b', '#38353b', '#514a4b', '#74655a', '#9c8468'],
+      gold: ['#3a2412', '#7a5020', '#b98434'], blood: ['#30101a', '#541a24', '#7c2a2c'],
+      grass: ['#0f0d13', '#1a171d', '#28232a', '#3a3234'], dirt: ['#15131a', '#242028', '#383035', '#574540', '#80604a', '#b08454'],
+      rock: ['#100e15', '#211f26', '#39353b', '#665a54'], base: '#0a080e',
     },
-    // Estandartes: x, y, ancho, alto
+    layout() {
+      const { W, H } = size(), { hy, gy } = g, sy = Math.round(hy * .97), aw = Math.round(Math.min(W * .21, (sy - 5) / 1.48));
+      return { W, H, hy, gy, sy, aw, ax: Math.round(W * .61), R: aw * 1.6, sill: gy - 9 };
+    },
+    // Dentro del arco apuntado (m: margen hacia fuera)
+    arch(x, y, m = 0) {
+      const { ax, sy, aw, R, sill } = this.layout(), dx = Math.abs(x - ax);
+      return y < sill && (y >= sy ? dx <= aw + m : Math.hypot(dx + R - aw, sy - y) <= R + m);
+    },
+    column(x, w, top, foot, p, light) {
+      for (let i = 0; i < w; i++) for (let y = top; y < foot; y++) {
+        const flute = Math.sin(i / w * Math.PI * 3) ** 2, side = light > 0 ? i / w : 1 - i / w;
+        const v = .1 + flute * .2 + side * .26 * Math.abs(light) * (.35 + .65 * y / foot) + (noise((x + i) / 2, y / 5, 9) - .5) * .22 - ((foot - y) % 17 === 0 ? .16 : 0);
+        put(x + i, y, tone(p.stone, clamp(v, 0, 1), x + i, y, .25));
+      }
+    },
+    plinth(x, w, y, h, p, k = .5) {
+      for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) put(x + i, y + j, tone(p.stone, clamp(k - j / h * .3 + (noise((x + i) / 2, y + j, 4) - .5) * .2, 0, 1), i, j, .2));
+    },
+    // Doliente encapuchado, de piedra
+    mourner(x, foot, h, p) {
+      const dir = x < g.fx ? 1 : -1;
+      for (let j = 0; j < h; j++) {
+        const k = j / h, bow = dir * Math.max(0, .26 - k) * 9;
+        const w = k < .2 ? h * .1 * Math.sqrt(Math.max(.08, 1 - ((k - .13) / .13) ** 2)) : k < .3 ? h * (.1 + (k - .2) * .75) : h * (.2 + Math.max(0, k - .5) * .14);
+        for (let i = -Math.round(w); i <= w; i++) {
+          const f = i / (w || 1) * dir, fold = k > .28 ? Math.sin(i * 1.45 + k * 3) * .13 : 0;
+          let v = .36 + f * .3 + fold - (k > .9 ? .1 : 0);
+          if (k > .09 && k < .2 && f > .05) v = .02;                                    // rostro en sombra
+          if (k > .3 && k < .5 && Math.abs(k - .44 + f * .12) < .035) v = .6;           // antebrazos
+          if (k > .22 && k < .32 && f > .1 && f < .55) v = .66;                         // manos juntas
+          put(x + i + bow, foot - h + j, tone(p.stone, clamp(v, 0, 1), x + i, j, .2));
+        }
+      }
+    },
+    greatsword(x, y, h, lean, p, tied) {
+      const at = d => [x + lean * d, y - d], guard = Math.round(h * .7);
+      for (let d = 0; d < h; d++) {
+        const [X, Y] = at(d);
+        if (d < guard) { put(X - 1, Y, p.stone[1]); put(X, Y, d > 6 ? '#5f6068' : p.stone[3]); put(X + 1, Y, X > g.fx ? '#3c3b43' : '#a98a68'); if (X > g.fx) put(X - 1, Y, '#a07c5c'); }
+        else { put(X, Y, d % 3 ? '#4a2a20' : '#241412'); put(X + 1, Y, '#241412'); }
+      }
+      const [hx, gy2] = at(guard); box(hx - 5, gy2, 12, 2, p.stone[4]); box(hx - 5, gy2 + 1, 12, 1, p.stone[1]);
+      const [px, py] = at(h); box(px, py - 1, 2, 2, p.gold[2]);
+      if (tied) for (let j = 0; j < 13; j++) for (let i = 0; i < 3; i++) if (j < 9 || hash(i, j, x) > .4) put(hx - 3 + i + Math.sin(j * .5), gy2 + 2 + j, p.blood[i === 0 ? 2 : j % 3 ? 1 : 0]);
+      box(x - 4, y, 9, 2, p.dirt[1]);
+    },
+    candles() {
+      const { W, gy, ax, aw } = this.layout(), list = [];
+      const group = (x, y, n, s) => { for (let i = 0; i < n; i++) list.push([Math.round(x + i * 4 + hash(i, s) * 2), Math.round(y + hash(i, s, 2) * 5), 3 + Math.floor(hash(i, s, 3) * 6)]); };
+      group(W * .085, gy + 7, 5, 1); group(ax + aw + 14, gy + 5, 5, 2); group(W * .93, gy + 10, 3, 3);
+      if (W > 300) group(W * .235, gy + 4, 4, 4);
+      return list;
+    },
     cloths() {
-      const { W } = size(), { gy, hy } = g;
-      return [[W * .1, hy * .62, 11, 34], [W * .9, hy * .5, 11, 38]].map(([x, y, w, h]) => [Math.round(x), Math.round(y), w, Math.min(h, Math.round(gy - y - 8))]);
+      const { W, hy, ax, aw } = this.layout();
+      return [[W > 300 ? W * .165 : W * .15, hy * .2, 12, hy * .78], [ax + aw + (W > 300 ? 44 : 21), hy * .16, 11, hy * .7]].map(q => q.map(Math.round));
     },
+    censer() { const { W, hy } = this.layout(); return { x: Math.round(W * (W > 300 ? .3 : .3)), len: Math.round(hy * .62) }; },
     paint(p) {
-      const { W, H } = size(), { hy, gy, u } = g;
+      const { W, H, hy, gy, sy, aw, ax, sill } = this.layout(), u = g.u;
       sky(p);
-      // Eclipse
-      const ex = Math.round(W * .62), ey = Math.round(hy * .42), r = clamp(H * .068, 9, 15);
+      // Eclipse, en el centro del rosetón
+      const ry = Math.round(sy - aw * .42), rr = aw * .56, r = Math.max(8, Math.round(aw * .27));
       for (let y = -r * 3; y <= r * 3; y++) for (let x = -r * 3; x <= r * 3; x++) {
-        const d = Math.hypot(x, y) / r, ray = 1 + noise(Math.atan2(y, x) * 4 + 20, 1, 3) * 1.1;
-        if (d < 1) put(ex + x, ey + y, p.orb);
-        else if (d < 1.14) put(ex + x, ey + y, '#fff0c8');
-        else if (d < 1.3) put(ex + x, ey + y, p.halo);
-        else if (d < 1.3 + ray && dither(ex + x, ey + y) > (d - 1.1) / ray) put(ex + x, ey + y, d < 1.75 ? '#a85c40' : '#6a3a3c');
+        const d = Math.hypot(x, y) / r, ray = 1 + noise(Math.atan2(y, x) * 4 + 20, 1, 3);
+        if (d < 1) put(ax + x, ry + y, p.orb);
+        else if (d < 1.13) put(ax + x, ry + y, '#fff0c8');
+        else if (d < 1.28) put(ax + x, ry + y, p.halo);
+        else if (d < 1.28 + ray && dither(ax + x, ry + y) > (d - 1.1) / ray) put(ax + x, ry + y, d < 1.75 ? '#b0683e' : '#6e4034');
       }
       mountains(p);
-      hill(p.hill[0], x => hy + 16 * u - 8 * fbm(x / 26, 3, 4), 11);
-      // Castillo lejano: torres almenadas y murallas mordidas
-      const far = p.stone.slice(0, 4), foot = gy + 6, bite = x => noise(x / 6, 4, 12) * 12 * u;
-      const crenel = x => (Math.floor(x / 4) % 2 ? 0 : 3);
-      wall(0, W, x => hy + 22 * u + bite(x) + crenel(x) + (Math.abs(x - W * .47) < 13 ? 12 : 0), foot, far);
-      for (const [f, w, top] of [[.2, 17, .52], [.37, 13, .84], [.72, 19, .6], [.83, 14, .9]]) {
-        const x = Math.round(W * f), y = hy * top;
-        wall(x, x + w, c => y + crenel(c) + (f === .72 ? Math.max(0, c - x - w * .45) * 1.7 : 0), foot, far, .15);
-        for (let j = 0; j < 3; j++) box(x + (w >> 1) - 1, y + 13 + j * 14, 2, 5, p.stone[0]);
+      hill(p.hill[0], x => hy + 18 * u - 8 * fbm(x / 26, 3, 4), 11);
+      // Muro del ábside: el lado derecho se vino abajo
+      const lost = (x, y) => {
+        const k = (x - ax) / aw;
+        return y < hy * .1 + noise(x / 5, 2, 7) * 9 + smooth((k - .15) / 1.3) * hy * .34 + smooth((k - 1.7) / .7) * hy * .3 - smooth((k - 2.6) / .5) * hy * .7 + noise(x / 3, 5, 8) * 5;
+      };
+      for (let x = 0; x < W; x++) for (let y = 0; y < gy + 6; y++) {
+        if (lost(x, y) || this.arch(x, y)) continue;
+        const row = Math.floor((gy + 6 - y) / 7), c = x + row % 2 * 7, joint = (gy + 6 - y) % 7 === 0 || c % 14 === 0;
+        const fire = 1 - Math.hypot((x - g.fx) / (W * .5), (y - gy) / (hy * 1.1));
+        let v = .1 + hash(Math.floor(c / 14), row, 5) * .1 + (noise(x / 4, y / 4, 6) - .5) * .2 + Math.max(0, fire) * .44 - (joint ? .12 : 0);
+        if (lost(x, y - 2)) v += .22;
+        if (this.arch(x, y, 5)) v = (this.arch(x, y, 1) ? .62 : this.arch(x, y, 3) ? .24 : .42) + (noise(x / 2, y / 3, 3) - .5) * .2; // molduras
+        put(x, y, tone(p.stone, clamp(v, 0, 1), x, y, .3));
       }
-      ground(p);
-      // Muros cercanos, rotos en escalón, con un arco a la izquierda
-      const near = p.stone, left = W * .23;
-      wall(0, left, x => hy * .5 + smooth((x / left - .45) / .55) * (gy - hy * .5) + bite(x) + crenel(x) * (x < left * .4), gy + 12, near, .25);
-      for (let y = 0; y < 24; y++) for (let x = -8; x <= 8; x++) if (y > 8 || Math.hypot(x, 8 - y) < 8.5) put(W * .055 + x, gy - 12 + y, p.stone[0]);
-      wall(W * .86, W, x => hy * .36 + smooth((W * .95 - x) / (W * .1)) * hy * .7 + bite(x), gy + 12, near, -.1);
-      const pillar = Math.round(W * .795);
-      wall(pillar, pillar + 9, x => gy - 24 + noise(x / 2, 3, 8) * 6, gy + 11, near, -.1); box(pillar - 2, gy + 9, 13, 3, p.stone[2]);
-      // Espadas clavadas en la ceniza, de quienes no volvieron
-      for (const [x, y, lean] of [[g.fx + 40, g.fy + 1, .16], [g.fx + 55, g.fy + 9, -.2], [g.fx - 92, g.fy + 2, -.14], [g.fx + 70, g.fy - 3, .08]]) {
-        const at = d => [x + lean * d, y - d];
-        for (let d = 0; d < 19; d++) { const [X, Y] = at(d); box(X - 1, Y, 4, 1, p.base); box(X, Y, 2, 1, d < 12 ? '#7d8a99' : '#5a3c28'); if (d < 12) put(X, Y, '#b4bfc4'); }
-        const [hx, hy2] = at(12); framed(hx - 3, hy2, 8, 1, '#8a6a3a', p.base); box(x - 3, y, 8, 2, p.dirt[0]);
+      // Tracería del rosetón y parteluces, con tramos perdidos
+      const trace = (x, y, v) => { if (this.arch(x, y)) { put(x, y, tone(p.stone, v, x, y, .2)); } };
+      for (let y = -rr - 3; y <= rr + 3; y++) for (let x = -rr - 3; x <= rr + 3; x++) {
+        const d = Math.hypot(x, y), a = Math.atan2(y, x), petal = Math.abs(((a / TAU * 10 + 10) % 1) - .5);
+        if (a > -1.25 && a < -.3 && d > rr * .62) continue;
+        if (d > rr - 1.6 && d < rr + 1.6) trace(ax + x, ry + y, d < rr ? .5 : .16);
+        else if (d > rr * .7 && d < rr && petal > .5 - 1.1 / d * 1.6) trace(ax + x, ry + y, .34);
+        else if (Math.abs(d - rr * .72) < .8 && petal < .33) trace(ax + x, ry + y, .3);
       }
-      for (const [x, y, w] of this.cloths()) { box(x - 3, y - 3, w + 6, 2, p.bark[2]); }
-      edges(p, false);
+      for (const [f, top] of [[-.36, 0], [.02, 0], [.4, .55]]) for (let y = Math.round(ry + rr - 1 + top * (sill - ry - rr)); y < sill; y++) {
+        const x = Math.round(ax + f * aw); trace(x - 1, y, .1); trace(x, y, .34); trace(x + 1, y, .5);
+      }
+      box(ax - aw - 6, sill, aw * 2 + 13, 2, p.stone[4]); box(ax - aw - 6, sill + 2, aw * 2 + 13, 2, p.stone[1]);
+      // Pilares con capitel y arranque de las bóvedas
+      const shafts = [[ax - aw - 17, 10, 0], [ax + aw + 7, 10, hy * .46], [Math.round(W * .02), 13, 0], [W - 11, 13, hy * .1]];
+      if (W > 300) shafts.push([Math.round(W * .2), 11, 0], [Math.round(W * .86), 10, hy * .7]);
+      for (const [x, w, top] of shafts) {
+        this.column(x, w, Math.round(top + noise(x, 1, 2) * 5 * (top > 0)), gy + 9, p, x < g.fx ? 1 : -1);
+        this.plinth(x - 2, w + 4, gy + 5, 5, p, .42);
+        const cap = Math.round(hy * .36);
+        if (top < cap - 6) { this.plinth(x - 2, w + 4, cap, 3, p, .55); this.plinth(x - 1, w + 2, cap + 3, 2, p, .3); }
+        if (!top) for (let i = 0; i < cap; i++) { const s = (i / cap) ** 1.9 * 17; for (const q of [-1, 1]) { put(x + w / 2 + q * (w / 2 + s), cap - i, p.stone[3]); put(x + w / 2 + q * (w / 2 + s) - 1, cap - i, p.stone[1]); } }
+      }
+      // Suelo de losas en fuga, iluminado por la hoguera
+      const { fx, fy } = g;
+      for (let y = gy + 5; y < H; y++) for (let x = 0; x < W; x++) {
+        const k = (y - gy + 9) / (H - gy), u2 = (x - fx) / k, row = Math.floor(Math.log(k) * 5.2), fr = Math.log(k) * 5.2 - row;
+        const joint = fr < .12 || Math.abs(((u2 / 26 + (row & 1) * .5) % 1 + 1) % 1) < .035 / k;
+        const light = 1 - Math.hypot((x - fx) / Math.min(W * .55, 150), (y - fy) / ((H - gy) * .95));
+        const slab = hash(Math.floor(u2 / 26 + (row & 1) * .5), row, 31);
+        let v = .1 + Math.max(0, light) * .92 + (slab - .5) * .14 + (fbm(x / 6, y / 2, 33) - .5) * .3 - (joint ? .2 : 0);
+        let color = tone(p.dirt, clamp(v, 0, 1), x, y, .35);
+        if (dither(x, y) < ((y - gy) / (H - gy) - .74) * 3.6) color = p.base;
+        put(x, y, color);
+      }
+      // Escombros, dolientes y espadas de otros penitentes
+      for (const [x, y, rx, ry2] of [[ax + aw * .5, gy + 7, 9, 6], [ax + aw * .82, gy + 8, 12, 9], [ax + aw + 30, gy + 9, 10, 7], [W * .97, gy + 16, 13, 10], [W * .03, gy + 17, 13, 9]]) rock(p, Math.round(x), Math.round(y), rx, ry2);
+      const tall = Math.round(clamp(hy * .62, 36, 56));
+      for (const x of W > 300 ? [W * .115, W * .925] : [W * .13]) { this.plinth(Math.round(x) - 10, 21, gy + 1, 9, p, .5); this.mourner(Math.round(x), gy + 2, tall, p); }
+      this.greatsword(fx + 47, fy - 1, 37, -.1, p, true); this.greatsword(fx + 66, fy + 7, 41, .14, p, false);
+      if (W > 300) this.greatsword(fx + 92, fy - 2, 35, -.05, p, false);
+      for (const [x, y, h] of this.candles()) { box(x, y - h, 2, h, '#b89c78'); put(x + (x < fx ? 0 : 1), y - h + 1, '#6c5648'); for (let j = 1; j < h; j++) put(x + (x < fx ? 0 : 1), y - j, '#6c5648'); box(x - 1, y, 4, 1, p.stone[1]); }
+      for (const [x, y, w] of this.cloths()) box(x - 2, y - 2, w + 4, 2, p.stone[5]);
     },
     live(p, t) {
       const { W, H } = size();
-      for (const [x, y, w, h] of this.cloths()) banner(x, y, w, h, ['#6a2030', '#8c2c38', '#a8803a'], t, .55);
-      for (let i = 0; i < W * H / 900; i++) { // ceniza y alguna pavesa
-        const x = (hash(i, 1, 70) * W + t * (.3 + i % 3 * .2) + Math.sin(t * .05 + i) * 6) % W, y = (hash(i, 2, 70) * H + t * (.25 + i % 4 * .14)) % H;
-        dot(x, y, i % 9 ? ['#5c545c', '#8a8084', '#443e48'][i % 3] : '#e0763a');
+      for (const [x, y, w, h] of this.cloths()) {
+        banner(x, y, w, h, [p.blood[0], p.blood[1], p.gold[0]], t * .7, .62);
+        for (let j = 5; j < Math.min(24, h * .4); j++) dot(x + w / 2 + Math.sin(t * .11 + j * .3 + x) * j / h * 2.4, y + j, p.gold[1]);
+        dot(x + w / 2 - 2, y + 11, p.gold[1], 5, 1);
+      }
+      for (const [x, y, h] of this.candles()) {
+        const f = hash(x, t >> 1);
+        glow(x + 1, y - h - 2, 6 + f * 1.5, '255,160,70', .05);
+        dot(x, y - h - 2, '#f0883a', 2, 2); dot(x + (f > .5 ? 1 : 0), y - h - (f > .3 ? 4 : 3), '#ffd98a', 1, 2);
+      }
+      // Incensario
+      const c = this.censer(), a = Math.sin(t * .055) * .2, cx = c.x + Math.sin(a) * c.len, cy = Math.cos(a) * c.len;
+      for (let i = 0; i < c.len; i += 2) dot(c.x + Math.sin(a) * i, Math.cos(a) * i, i % 4 ? p.stone[4] : p.stone[2]);
+      for (let i = 0; i < 9; i++) { const life = (t * .4 + i * 4) % 36; dot(cx - Math.sin(a) * life * .4 + Math.sin(life * .3 + i) * 2, cy - 2 - life * .7, `rgba(170,150,150,${.2 - life * .005})`, 2, 1); }
+      glow(cx, cy + 3, 7, '255,130,50', .06);
+      dot(cx - 2, cy, p.gold[1], 5, 1); dot(cx - 3, cy + 1, p.gold[2], 7, 1); dot(cx - 3, cy + 2, '#e0702c', 7, 1); dot(cx - 3, cy + 3, p.gold[1], 7, 2); dot(cx - 1, cy + 5, p.gold[0], 3, 1);
+      for (let i = 0; i < W * H / 800; i++) { // ceniza
+        const x = (hash(i, 1, 70) * W + t * (.2 + i % 3 * .12) + Math.sin(t * .05 + i) * 6) % W, y = (hash(i, 2, 70) * H + t * (.2 + i % 4 * .12)) % H;
+        dot(x, y, i % 11 ? ['#4c464c', '#767074', '#383440'][i % 3] : '#e0763a');
       }
     },
   };
@@ -621,5 +722,5 @@ export function createPlaces(kit) {
     },
   };
 
-  return { lector: library, caballero: ruins, esqueleto: graves, mago: cave, rey: camp, llama: highland };
+  return { lector: library, caballero: cathedral, esqueleto: graves, mago: cave, rey: camp, llama: highland };
 }
