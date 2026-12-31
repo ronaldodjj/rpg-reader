@@ -27,10 +27,8 @@ const caped = phase => BODY.rows.map((row, i) => {
   return d ? row.slice(0, x - d) + row.slice(x, x + 2) + row[x + 1].repeat(d - 1) + row[x + 2] + row.slice(x + 2) : row;
 });
 const wave = f => Math.floor(f / 3) % 8;
-// Brasa que asoma por la rendija de la visera, tenue o viva
-const EYES = [null, ['#5a1c10', '#9c3414', '#c2501a', '#8a2c12'], ['#c23a12', '#ff8a1c', '#ffd64e', '#ff7a18']];
 
-/* p: by alza los hombros · hx, hy mueven el yelmo · glow aviva la luz · cape: onda de la capa · eyes: brillo de la visera
+/* p: by alza los hombros · hx, hy mueven el yelmo · glow aviva la luz · cape: onda de la capa
    arm: [codo, mano], o null si descansa · front: el brazo pasa por delante del libro
    glint: brillo que baja por la hoja · stick: rama [x, y, ángulo] · sparks: chispas [[x, y, color]] · breath: vaho */
 function draw(p) {
@@ -50,8 +48,6 @@ function draw(p) {
   k.grid(rows.slice(0, cut), x, y + p.by, tones);
 
   layer(HEAD, p.hx, p.by + p.hy);
-  if (p.eyes) for (const [X, Y] of [[51, 13], [53, 13], [54, 13], [55, 13], [56, 14], [53, 15], [54, 15], [55, 15]]) k.set(X + p.hx, Y + p.by + p.hy, INK);
-  if (p.eyes) [[52, 14], [53, 14], [54, 14], [55, 14]].forEach(([X, Y], i) => k.set(X + p.hx, Y + p.by + p.hy, EYES[p.eyes][i]));
 
   const drawArm = () => {
     if (!p.arm) { layer(ARM); return; }
@@ -81,26 +77,26 @@ function draw(p) {
 }
 
 /* ---------- Poses ---------- */
-const READ = { by: 0, hx: 0, hy: 0, glow: 0, cape: 0, eyes: 0, front: false, arm: null, glint: 0, book: { y: 0, leaf: 0 } };
+const READ = { by: 0, hx: 0, hy: 0, glow: 0, cape: 0, front: false, arm: null, glint: 0, book: { y: 0, leaf: 0 } };
 const DOWN = [[62, 34], [57, 43]];       // el brazo que se mueve sale y vuelve a donde descansa el dibujado
 const way = (a, b, k) => [point(a[0], b[0], k), point(a[1], b[1], k)];
 const reach = (to, k) => k > .05 ? way(DOWN, to, k) : null;
 
 const POSES = {
   // Lee
-  leer: t => ({ ...READ, by: breathe(t), hy: t % 36 > 19 && t % 36 < 34 ? 1 : 0, glow: flicker(t), cape: wave(t), eyes: t > 7 && t < 24 ? (t > 11 && t < 20 ? 2 : 1) : 0, glint: t > 40 && t < 47 ? t - 40 : 0 }),
+  leer: t => ({ ...READ, by: breathe(t), hy: t % 36 > 19 && t % 36 < 34 ? 1 : 0, glow: flicker(t), cape: wave(t), glint: t > 40 && t < 47 ? t - 40 : 0 }),
   // Pasa la hoja
   pagina: f => ({ ...READ, cape: wave(f), hy: f > 0 && f < 5 ? (f > 1 && f < 4 ? 2 : 1) : 0, hx: f > 1 && f < 4 ? 1 : 0, book: { y: 0, leaf: f / 6 } }),
   // Puño al pecho, inclina el yelmo y suben pavesas
   celebrar(f) {
     const k = ease(Math.min(f / 5, (25 - f) / 5));
-    return { ...READ, arm: reach([[62, 28], [51, 24]], k), hy: Math.round(2 * k), cape: wave(f), eyes: k > .8 ? 2 : k > .3 ? 1 : 0, glow: f % 4 < 2 ? 1 : 0, glint: f > 8 && f < 15 ? f - 8 : 0, sparks: rising(f, EMBER) };
+    return { ...READ, arm: reach([[62, 28], [51, 24]], k), hy: Math.round(2 * k), cape: wave(f), glow: f % 4 < 2 ? 1 : 0, glint: f > 8 && f < 15 ? f - 8 : 0, sparks: rising(f, EMBER) };
   },
   // Apoya la mano en la empuñadura y la luz recorre la hoja
   objeto(f) {
     const k = ease(Math.min(f / 7, (39 - f) / 7)), held = f > 8 && f < 31, sparks = [];
     if (f > 13 && f < 22) for (let i = 0; i < 3; i++) if (hash(f, i) > .4) sparks.push([75 - (f - 13) * 1.1 + hash(f, i + 9) * 6, 34 + (f - 13) * 3.6 - hash(f, i + 20) * 4, EMBER[i]]);
-    return { ...READ, arm: reach([[66, 33], [76, 26]], k), hx: held ? 1 : 0, hy: held ? -1 : 0, cape: wave(f), eyes: held ? 1 : 0, glow: flicker(f), glint: f > 12 && f < 20 ? f - 12 : 0, sparks };
+    return { ...READ, arm: reach([[66, 33], [76, 26]], k), hx: held ? 1 : 0, hy: held ? -1 : 0, cape: wave(f), glow: flicker(f), glint: f > 12 && f < 20 ? f - 12 : 0, sparks };
   },
   // Toma una rama del suelo, coge impulso y la echa al fuego
   fuego(f) {
@@ -108,14 +104,14 @@ const POSES = {
     const a = f < 6 ? reach(low, ease(f / 5)) : f < 11 ? way(low, back, ease((f - 5) / 5)) : f < 26 ? way(back, cast, ease((f - 10) / 2)) : reach(cast, 1 - ease((f - 26) / 7));
     const k = (f - 11) / 7, down = ease(Math.min(f / 4, (33 - f) / 6)); // el libro baja al regazo y deja sitio al brazo
     const stick = f < 5 ? null : f < 12 ? [a[1][0] + 3, a[1][1] - 1, -.5 - Math.max(0, f - 5) * .1] : f < 18 ? [mix(78, 102, k), mix(26, 66, k) - Math.sin(k * Math.PI) * 14, k * 7] : null;
-    return { ...READ, arm: a, front: down > .2, book: { y: Math.round(down * 7), leaf: 0 }, cape: wave(f), eyes: f > 18 && f < 27 ? 2 : 0, stick, hx: f > 10 && f < 24 ? 1 : 0, hy: f > 2 && f < 8 ? 2 : 0, glow: f > 18 && f < 30 ? 1 : 0 };
+    return { ...READ, arm: a, front: down > .2, book: { y: Math.round(down * 7), leaf: 0 }, cape: wave(f), stick, hx: f > 10 && f < 24 ? 1 : 0, hy: f > 2 && f < 8 ? 2 : 0, glow: f > 18 && f < 30 ? 1 : 0 };
   },
   // Se yergue, alza el yelmo hacia el eclipse y suelta el aire
   estirar(f) {
     const k = ease(Math.min(f / 6, (30 - f) / 6));
-    return { ...READ, by: -Math.round(k * 2), hy: -Math.round(k), hx: k > .5 ? 1 : 0, cape: wave(f), eyes: k > .9 ? 2 : k > .4 ? 1 : 0, breath: f > 11 && f < 20 ? f - 11 : 0 };
+    return { ...READ, by: -Math.round(k * 2), hy: -Math.round(k), hx: k > .5 ? 1 : 0, cape: wave(f), breath: f > 11 && f < 20 ? f - 11 : 0 };
   },
-  despertar: f => ({ ...READ, by: f < 3 ? -2 : f < 6 ? -1 : 0, hy: f < 4 ? -1 : 0, cape: wave(f), eyes: f < 7 ? 2 : 1, glow: f < 5 ? 1 : 0 }),
+  despertar: f => ({ ...READ, by: f < 3 ? -2 : f < 6 ? -1 : 0, hy: f < 4 ? -1 : 0, cape: wave(f), glow: f < 5 ? 1 : 0 }),
   // Cabecea y se queda dormido, con la barbilla en el pecho
   dormir(f) {
     const deep = f >= 24, nod = deep ? 3 : f % 12 < 8 ? Math.min(2, Math.floor(f % 12 / 3)) : 0;
