@@ -25,27 +25,36 @@ const HELM = ['....12332.....',
     '.......0T4....',
     '........0.....'
   ];
-// h, j, J: pelo · g: canas · 1-5: piel · b, B: barba · s: cicatriz
-const SKIN = { 1: SK[1], 2: SK[2], 3: SK[3], 4: SK[4], 5: SK[5], h: '#140d0e', j: '#2e1d18', J: '#4c3123', g: '#94877a', b: '#3a241b', B: '#66432e', s: '#8c4a38', k: INK, w: '#e9dcc0' };
+// Melena larga y barba trenzada. h, j, J, G: pelo · 1-5: piel · b, B, L: barba · o: anillas de la trenza
+const SKIN = { 1: SK[1], 2: SK[2], 3: SK[3], 4: SK[4], 5: SK[5], h: '#170e0b', j: '#33211a', J: '#553823', G: '#7c5632', b: '#4a2f1b', B: '#8a6236', L: '#c39a5c', o: SILVER, k: INK, w: '#e9dcc0' };
 const FACE = [
-  '....hjjJJj....',
-  '..hhjjJJJJJj..',
-  '.hhjjjJJJJJJj.',
-  '.hjjjjjjJJJjj.',
-  'hhjjj2j33jJj..',
-  'hhjg123444444.',
-  'hhjg122344444.',
-  'hhj12jj34jj4..',
-  'h22j2wk34wk4..',
-  'h12j2233445s..',
-  '.h2g23344s545.',
-  '..gb23344s554.',
-  '..hbB3333343..',
-  '..bbBgBBBBBB..',
-  '..bbBB333Bg...',
-  '...bbBgBBBB...',
-  '....bbBBBb....',
+  '......jjJJJJ.......',
+  '....hjjJJGGJJJ.....',
+  '...hjjJJGJJJGGJ....',
+  '..hjjJJGJjjjjJGJ...',
+  '..hjjJGjj2333jJJ...',
+  '.hhjJJj2233444j....',
+  '.hjjJjhhhh3hhhh....',
+  '.hjjJj12wk34wk4....',
+  '.hjjJj1223344455...',
+  '.hjjJhb223344555...',
+  'hhjjJhbBBLLBLLL....',
+  'hjjJjhbBLLBBBLLL...',
+  'hjjJjbbBLkkkkBLL...',
+  'hjjJjbBBLB33BBLL...',
+  'hjjJhbBLBBLBBLBL...',
+  'hjJjhbBLBBLBBLB....',
+  'hjJjhbbBLBBLBBL....',
+  'hhjjh.bBLBBLBLB....',
+  '.hjh..bbBLBBLB.....',
+  '.hh....bBLBLB......',
+  '.......ooooo.......',
+  '.......bBLLB.......',
+  '........bLB........',
+  '........bB.........',
 ];
+// Lo que cambia al parpadear y al sorprenderse, fila a fila
+const LOOKS = { shut: { 7: '.hjjJj12jj34jj4....' }, wide: { 5: '.hhjJjhhhh3hhhh....', 6: '.hjjJj122334444....' } };
 
 /* p: by alza el torso · hx, hy mueven la cabeza · glow aviva la luz · near, far: [codo, mano]
    sheet: pergamino abierto {x, y, line} o enrollado (null) · tilt inclina la espada hacia él · glint: brillo en la hoja
@@ -142,12 +151,12 @@ function draw(p) {
     line(45, 50.6, 45.6, 54.4, RD[4]); line(46, 50.6, 46.6, 54.4, RD[2]);
   }
 
-  /* --- Cabeza descubierta: pelo corto con canas, barba y una cicatriz en la mejilla --- */
+  /* --- Cabeza descubierta: melena, cejas marcadas y barba trenzada --- */
   shift(p.hx * .5, p.by + p.hy * .5, () => {
     part(capsule(36, 25, 3.8, 38, 29, 4), SK, { round: 3, lit: .75 });
     part(poly([[29, 28.4], [33, 27.4], [44, 27.8], [47, 30], [43, 32.4], [31, 32.4]]), BK, { round: 2.4, lit: 1.3, bump: (x, y) => ((x + y) & 1) * .5 }); // cuello de malla
   });
-  shift(p.hx, p.by + p.hy, () => k.grid(p.face ? FACE.map((row, i) => i === 8 ? (p.face === 'shut' ? 'h22j2jj34jj4..' : row) : i === 7 && p.face === 'wide' ? 'hhj12wk34wk4..' : row) : FACE, 31, 12, SKIN));
+  shift(p.hx, p.by + p.hy, () => k.grid(FACE.map((row, i) => LOOKS[p.face]?.[i] || row), 28, 11, SKIN));
 
   /* --- Brazo cercano: malla, codal y guantelete --- */
   shift(0, p.by, () => {
