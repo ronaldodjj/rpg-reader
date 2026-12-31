@@ -4,7 +4,7 @@ Lee tus libros EPUB frase a frase, como los diálogos de un RPG pixel art, junto
 
 **[Abrir RPG Reader](https://ronaldodjj.github.io/rpg-reader/)**
 
-![Una frase del Quijote en el cuadro de diálogo, con el lector junto a la hoguera en su biblioteca](docs/lectura.png)
+![Un libro de Mark Twain en el cuadro de diálogo, con el copista junto a la hoguera en su scriptorium](docs/lectura.png)
 
 ## Qué hace
 
@@ -25,12 +25,12 @@ La primera vez que abres un libro, la aplicación pregunta cómo quieres leerlo.
 
 | Ambiente | Personaje | Lleva | Lugar |
 | --- | --- | --- | --- |
-| Tranquilo | Lector de la capucha | Libro y taza | Biblioteca antigua; por el ventanal se ve el cielo de cada capítulo |
+| Tranquilo | Copista de la capucha roja | Códice y taza | Scriptorium; por las lancetas se ve el cielo de cada capítulo |
 | Épico | Caballero de la catedral | Pergamino y espada | Catedral derruida, con un eclipse en el rosetón |
-| Inquietante | Osario, guerrero esqueleto | Pergamino y espada | Cementerio con luna rojiza |
-| Misterioso | Mago del cristal | Grimorio y bastón | Cueva de cristales con un lago subterráneo |
-| Aventurero | Rey cartógrafo | Mapa y cofre | Campamento real junto al mar |
-| Alegre | Llama del lazo rojo | Librito tejido y mate | Altiplano andino |
+| Inquietante | Osario, guerrero esqueleto | Pergamino y espada | Osario subterráneo, con muros de cráneos |
+| Misterioso | Mago del cristal | Grimorio y bastón | Cripta inundada donde crecen cristales |
+| Aventurero | Rey cartógrafo | Mapa y cofre | Salón del trono en ruinas, abierto al mar |
+| Alegre | Llama del lazo rojo | Librito tejido y mate | Procesión de velas al anochecer, en los Andes |
 
 Pasan página contigo, celebran cada capítulo nuevo, usan su objeto, avivan el fuego y se estiran. Si dejas de leer un rato, se duermen.
 

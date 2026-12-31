@@ -1,64 +1,15 @@
-/* El caballero de la catedral. Mide más del doble que los demás y no se dibuja con letras: cada pieza es un volumen
-   iluminado desde la hoguera (a la derecha) y reducido a una rampa corta de color. Solo el yelmo va píxel a píxel.
-   POSES dice dónde está cada parte en cada paso; draw la pinta. Coordenadas propias: suelo en y = 76, hoguera en x = 102. */
-import { ease, mix } from './characters.js';
+/* El caballero de la catedral. Solo el yelmo va píxel a píxel.
+   POSES dice dónde está cada parte en cada paso; draw la pinta. */
+import { EMBER, INK, RAMPS, arm, breathe, capsule, createTable, ease, figure, flicker, hash, mix, noise, poly, rising } from './engine.js';
 
-const W = 128, H = 96, SX = 10, SY = 12; // mesa de build.js y dónde cae en ella el origen del dibujo
-
-const ST = ['#0b0b11', '#191b23', '#2d3039', '#494d57', '#70747a', '#a3a29c', '#e6dcc4'];
-const RU = ['#110a0b', '#25120f', '#40201a', '#653223', '#91502e', '#c77f45'];
-const BO = ['#2a2019', '#54432f', '#85704d', '#b79c6c', '#e0c993', '#f9ebc0'];
-const GO = ['#241408', '#53300f', '#8a5a1c', '#c58d32', '#f3cd6c'];
-const RO = ['#120f14', '#1f1b21', '#312c32', '#4a4042', '#6d5a4b', '#94754f'];
-const INK = '#08060b';
-const hash = (x, y) => { let h = Math.imul(x | 0, 374761393) ^ Math.imul(y | 0, 668265263); h = Math.imul(h ^ (h >>> 13), 1103515245); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
-const noise = (x, y) => { const X = Math.floor(x), Y = Math.floor(y), u = x - X, v = y - Y; return (hash(X, Y) * (1 - u) + hash(X + 1, Y) * u) * (1 - v) + (hash(X, Y + 1) * (1 - u) + hash(X + 1, Y + 1) * u) * v; };
-const cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
-
-const capsule = (ax, ay, ra, bx, by, rb) => (x, y) => {
-  const dx = bx - ax, dy = by - ay, k = cl(((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy || 1));
-  return Math.hypot(x - ax - dx * k, y - ay - dy * k) - (ra + (rb - ra) * k);
-};
-const poly = pts => (x, y) => {
-  let d = 1e9, inside = false;
-  for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
-    const [ax, ay] = pts[i], [bx, by] = pts[j], dx = bx - ax, dy = by - ay;
-    const k = cl(((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy || 1));
-    d = Math.min(d, Math.hypot(x - ax - dx * k, y - ay - dy * k));
-    if ((ay > y) !== (by > y) && x < dx * (y - ay) / dy + ax) inside = !inside;
-  }
-  return inside ? -d : d;
-};
-
-const RD = ['#10060a', '#260a10', '#480f16', '#78181d', '#a92a26', '#d9553b'];
-const BK = ['#08070b', '#110f14', '#1c181d', '#2b2427', '#43373a', '#6a544a'];
+const { steel: ST, leather: RU, page: BO, gold: GO, rock: RO, red: RD, black: BK } = RAMPS;
 const SILVER = '#c9bba8';
 
 /* p: by alza el torso · hx, hy mueven la cabeza · glow aviva la luz · near, far: [codo, mano]
    sheet: pergamino abierto {x, y, line} o enrollado (null) · tilt inclina la espada hacia él · glint: brillo en la hoja
    stone: piedra de afilar · stick: rama [x, y, ángulo] · sparks: chispas [[x, y, color]] · breath: vaho */
 function draw(p) {
-  const px = new Array(W * H).fill(null);
-  let ox = SX, oy = SY;
-  const shift = (x, y, paint) => { ox += x; oy += y; paint(); ox -= x; oy -= y; };
-  const get = (x, y) => x < 0 || y < 0 || x >= W || y >= H ? null : px[y * W + x];
-  const put = (x, y, c) => { if (x >= 0 && y >= 0 && x < W && y < H) px[y * W + x] = c; };
-  const set = (x, y, c) => put(Math.round(x) + ox, Math.round(y) + oy, c);
-  const line = (x0, y0, x1, y1, c) => { const n = Math.ceil(Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0))) || 1; for (let i = 0; i <= n; i++) set(x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n, c); };
-
-  // round: anchura del bisel · lit: exposición · bump: relieve
-  function part(sdf, ramp, { round = 4, lit = 1, bump, ink = true } = {}) {
-    const hgt = (x, y) => { const k = cl(-sdf(x, y) / round); return Math.sqrt(1 - (1 - k) ** 2) * round + (bump ? bump(x, y) : 0); };
-    for (let Y = 0; Y < H; Y++) for (let X = 0; X < W; X++) {
-      const x = X - ox, y = Y - oy, d = sdf(x, y);
-      if (d > 0) { if (ink && d < .95 && get(X, Y)) put(X, Y, INK); continue; }
-      const nx = hgt(x - .7, y) - hgt(x + .7, y), ny = hgt(x, y - .7) - hgt(x, y + .7), l = Math.hypot(nx, ny, 1.4);
-      const fire = Math.max(0, (nx * .84 + ny * .1 + 1.4 * .36) / l), top = Math.max(0, (-ny * .8 - nx * .2 + .3) / l);
-      const near = (.5 + .55 * x / 70) * (p.glow ? 1.1 : 1);
-      const v = Math.pow((.03 + fire * .92 * near + top * .2) * lit, .86) * 1.08;
-      put(X, Y, ramp[cl(Math.floor(v * ramp.length), 0, ramp.length - 1)]);
-    }
-  }
+  const k = createTable(p), { set, line, part, shift } = k;
   const trim = (pts, bright = true) => { // ribete almenado: una línea y un diente cada tres píxeles
     for (let q = 0; q < pts.length - 1; q++) {
       const [ax, ay] = pts[q], [bx, by] = pts[q + 1], n = Math.round(Math.abs(bx - ax));
@@ -200,32 +151,14 @@ function draw(p) {
 
   });
 
-  /* --- Contraluz frío en la espalda --- */
-  const edge = [];
-  for (let y = 0; y < 70 + SY; y++) for (let x = 0; x < 62 + SX; x++) if (get(x, y) && !get(x - 1, y) && !get(x - 1, y - 1) && hash(x - SX, y - SY) > .2) edge.push([x, y]);
-  for (const [x, y] of edge) put(x, y, y < 47 + SY ? '#5f6472' : '#363641');
-
-  /* --- Lo que va suelto --- */
-  if (p.stick) { const [x, y, a] = p.stick; for (let i = -5; i <= 5; i++) { const X = x + Math.cos(a) * i, Y = y + Math.sin(a) * i; set(X, Y + 1, '#2c1711'); set(X, Y, i < -2 ? '#5a321f' : '#8a5230'); } }
-  for (const [x, y, c] of p.sparks || []) set(x, y, c);
-
-  // La sombra y el vaho son translúcidos: van aparte, solo donde no hay dibujo
-  const data = Buffer.alloc(W * H * 4);
-  const veil = (x, y, rgb, a) => { x = Math.round(x) + SX; y = Math.round(y) + SY; if (x >= 0 && y >= 0 && x < W && y < H && !get(x, y)) data.set([...rgb, Math.round(a * 255)], (y * W + x) * 4); };
-  for (let x = 9; x < 82; x++) for (let y = 75; y < 79; y++) if (Math.abs(x - 45) < 38 - (y - 75) * 3) veil(x, y, [8, 5, 12], .5);
-  if (p.breath) for (let i = 0; i < 5; i++) veil(46 + p.hx + p.breath * 1.4 + i % 3, 26 + p.hy - p.breath * .8 - i, [190, 190, 200], Math.max(0, .34 - p.breath * .04));
-  px.forEach((c, i) => { if (c) data.set([1, 3, 5].map(k => parseInt(c.slice(k, k + 2), 16)).concat(255), i * 4); });
-  return data;
+  k.rim();
+  k.loose(p);
+  return k.bake();
 }
 
 /* ---------- Poses ---------- */
 const READ = { by: 0, hx: 0, hy: 0, glow: 0, near: [[24.4, 51.6], [47, 49]], far: [[51, 44], [53, 44]], sheet: { x: 0, y: 0, line: 0 }, tilt: 0 };
 const REST = { ...READ, near: [[23.4, 51.6], [41, 52]], far: [[50, 45], [52, 52]], sheet: null }; // la otra mano, en la rodilla
-const point = (a, b, k) => a.map((v, i) => Math.round(mix(v, b[i], k) * 2) / 2);
-const arm = (a, b, k) => [point(a[0], b[0], k), point(a[1], b[1], k)];
-const flicker = t => [0, 0, 1, 0, 1, 1, 0, 1, 0, 0, 1, 1][Math.floor(t / 2) % 12]; // la llama sobre el acero
-const breathe = t => t % 36 < 18 ? 0 : -1;
-const EMBER = ['#ffd98a', '#f58a32', '#c9402a'];
 
 const POSES = {
   leer: t => ({ ...READ, by: breathe(t), hy: t % 36 > 19 && t % 36 < 34 ? 1 : 0, glow: flicker(t), glint: t > 40 && t < 45 ? t - 40 : 0 }),
@@ -236,12 +169,8 @@ const POSES = {
   },
   // Celebra con sobriedad: puño al escudo, inclina la cabeza y suben pavesas
   celebrar(f) {
-    const k = ease(Math.min(f / 5, (26 - f) / 5)), sparks = [];
-    for (let i = 0; i < 14; i++) {
-      const life = f * 2.2 - i * 2.6;
-      if (life > 0 && life < 34 && f < 25) sparks.push([14 + hash(i, 40) * 56 + Math.sin(life * .3 + i) * 2, 62 - life * 1.7, EMBER[Math.min(2, Math.floor(life / 12))]]);
-    }
-    return { ...REST, near: arm(REST.near, [[24, 52], [36, 43]], k), hy: Math.round(2 * k), hx: k > .6 ? 1 : 0, glow: f % 4 < 2 ? 1 : 0, glint: f > 8 && f < 13 ? f - 8 : 0, sparks };
+    const k = ease(Math.min(f / 5, (26 - f) / 5));
+    return { ...REST, near: arm(REST.near, [[24, 52], [36, 43]], k), hy: Math.round(2 * k), hx: k > .6 ? 1 : 0, glow: f % 4 < 2 ? 1 : 0, glint: f > 8 && f < 13 ? f - 8 : 0, sparks: rising(f, EMBER) };
   },
   // Inclina la espada hacia sí y la afila con la piedra
   objeto(f) {
@@ -274,13 +203,4 @@ const POSES = {
   },
 };
 
-const drawn = new Map();
-export const knight = {
-  origin: { x: SX + 44, y: SY + 76 },    // la hoguera queda 58 píxeles a la derecha, como con los demás
-  portrait: { x: SX + 16, y: SY + 5 },   // busto
-  table(pose, f) {
-    const p = POSES[pose](f), key = JSON.stringify(p);
-    if (!drawn.has(key)) drawn.set(key, draw(p));
-    return drawn.get(key);
-  },
-};
+export const knight = figure(draw, POSES, [16, 5]);
