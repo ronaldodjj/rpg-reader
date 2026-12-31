@@ -96,7 +96,7 @@ export function createPlaces(kit) {
       sky: ['#0d0b14', '#15111b', '#1f1822', '#2c2028', '#3d2a2e', '#543832', '#704a38', '#8f6040', '#ae7a4a', '#c89858'],
       cloud: ['#241a24', '#382830', '#5a3c38'], orb: '#07060b', halo: '#ffb868', sun: false,
       mountain: ['#17131c', '#201a24', '#30262c', '#4a3634'], hill: ['#17131b', '#110e15'],
-      stone: ['#0c0b11', '#17161d', '#25242b', '#38353b', '#514a4b', '#74655a', '#9c8468'],
+      stone: ['#0a080e', '#15101a', '#211925', '#332631', '#4c3b40', '#72594e', '#9c8060'],
       gold: ['#3a2412', '#7a5020', '#b98434'], blood: ['#30101a', '#541a24', '#7c2a2c'],
       grass: ['#0f0d13', '#1a171d', '#28232a', '#3a3234'], dirt: ['#15131a', '#242028', '#383035', '#574540', '#80604a', '#b08454'],
       rock: ['#100e15', '#211f26', '#39353b', '#665a54'], base: '#0a080e',
@@ -190,7 +190,7 @@ export function createPlaces(kit) {
         if (lost(x, y) || this.arch(x, y)) continue;
         const row = Math.floor((gy + 6 - y) / 7), c = x + row % 2 * 7, joint = (gy + 6 - y) % 7 === 0 || c % 14 === 0;
         const fire = 1 - Math.hypot((x - g.fx) / (W * .5), (y - gy) / (hy * 1.1));
-        let v = .1 + hash(Math.floor(c / 14), row, 5) * .1 + (noise(x / 4, y / 4, 6) - .5) * .2 + Math.max(0, fire) * .44 - (joint ? .12 : 0);
+        let v = .06 + hash(Math.floor(c / 14), row, 5) * .08 + (noise(x / 4, y / 4, 6) - .5) * .15 + Math.max(0, fire) * (x < g.fx ? .27 : .44) - (joint ? .12 : 0);
         if (lost(x, y - 2)) v += .22;
         if (this.arch(x, y, 5)) v = (this.arch(x, y, 1) ? .62 : this.arch(x, y, 3) ? .24 : .42) + (noise(x / 2, y / 3, 3) - .5) * .2; // molduras
         put(x, y, tone(p.stone, clamp(v, 0, 1), x, y, .3));

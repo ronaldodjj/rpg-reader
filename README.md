@@ -26,8 +26,8 @@ La primera vez que abres un libro, la aplicación pregunta cómo quieres leerlo.
 | Ambiente | Personaje | Lleva | Lugar |
 | --- | --- | --- | --- |
 | Tranquilo | Copista de la capucha roja | Códice y taza | Scriptorium; por las lancetas se ve el cielo de cada capítulo |
-| Épico | Caballero de la catedral | Espada clavada y morral | Catedral derruida, con un eclipse en el rosetón |
-| Inquietante | Osario, guerrero esqueleto | Espada clavada y morral | Osario subterráneo, con muros de cráneos |
+| Épico | Caballero de la catedral | Libro y espada clavada | Catedral derruida, con un eclipse en el rosetón |
+| Inquietante | Osario, guerrero esqueleto | Libro y espada clavada | Osario subterráneo, con muros de cráneos |
 | Misterioso | Mago del cristal | Grimorio y bastón | Cripta inundada donde crecen cristales |
 | Aventurero | Rey cartógrafo | Mapa y cofre | Salón del trono en ruinas, abierto al mar |
 | Alegre | Llama del lazo rojo | Librito tejido y mate | Procesión de velas al anochecer, en los Andes |

@@ -1,10 +1,12 @@
-/* El caballero de la catedral, sentado en una roca con la espada clavada al lado. El dibujo está en knight-art.js;
+/* El caballero de la catedral, sentado en una roca con un libro en las manos y la espada clavada al lado. El dibujo está en knight-art.js;
    aquí se mueve por capas: respira, inclina el yelmo y usa el brazo del lado de la hoguera. */
-import { EMBER, RAMPS, breathe, capsule, createTable, ease, figure, flicker, hash, mix, point, rising } from './engine.js';
-import { ARM, BODY, HEAD, SWORD, TONES } from './knight-art.js';
+import { EMBER, INK, RAMPS, breathe, capsule, createTable, ease, figure, flicker, hash, mix, point, rising } from './engine.js';
+import { ARM, BODY, HAND, HEAD, SWORD, TONES } from './knight-art.js';
+import { codex } from './seated.js';
 
-const STEEL = ['#0f1215', '#232a2e', '#3f484c', '#626d6d', '#868e87', '#b59a80', '#dcc6a4'];
+const STEEL = ['#08090c', '#1a2024', '#3a444a', '#69767a', '#9ba6a3', '#d0b796', '#f6dfb6'];
 const CHEST = 28;                        // fila por la que se estira el pecho al respirar
+const BOOK = { cover: ['#12060a', '#2c0b12', '#56131b', '#8a2023', '#b8382c', '#e2704a'], gilt: RAMPS.gold };
 const SHOULDER = [57, 21];
 
 // Con la llamarada, lo que ya está teñido de fuego se enciende un poco más
@@ -37,11 +39,23 @@ function draw(p) {
   if (!p.arm) layer(ARM);
   else {
     const [elbow, hand] = p.arm, [sx, sy] = SHOULDER, dx = hand[0] - elbow[0], dy = hand[1] - elbow[1], n = Math.hypot(dx, dy) || 1;
-    k.part(capsule(sx, sy + 5 + p.by, 3, ...elbow, 2.7), STEEL, { round: 3, lit: .7, bump: (a, b) => ((a + b) & 1) * .5 }); // malla
-    k.part(capsule(...elbow, 2.9, hand[0] - dx / n * 2, hand[1] - dy / n * 2, 2.3), STEEL, { round: 3, lit: 1 });
+    k.part(capsule(sx, sy + 5 + p.by, 3, ...elbow, 2.7), STEEL, { round: 3, lit: 1.1, bump: (a, b) => ((a + b) & 1) * .5 }); // malla
+    k.part(capsule(...elbow, 2.9, hand[0] - dx / n * 2, hand[1] - dy / n * 2, 2.3), STEEL, { round: 3, lit: 1.3 });
     k.part(capsule(...elbow, 2.6, elbow[0] + .1, elbow[1], 2.6), STEEL, { round: 2.4, lit: 1.1 });
     k.part(capsule(...hand, 2.3, hand[0] + dx / n, hand[1] + dy / n, 2.1), STEEL, { round: 2, lit: 1 });
   }
+  k.shift(3, p.book.y, () => codex(k, { y: -5, leaf: p.book.leaf }, BOOK));
+  layer(HAND, 0, p.book.y);
+
+  // Contorno negro por fuera y contraluz frío en la espalda, para que se despegue del muro
+  const edge = [], back = [];
+  for (let Y = 0; Y < 90; Y++) for (let X = 0; X < 100; X++) {
+    if (!k.get(X, Y)) { if (k.get(X - 1, Y) || k.get(X + 1, Y) || k.get(X, Y - 1) || k.get(X, Y + 1)) edge.push([X, Y]); }
+    else if (X < 66 && Y < 62 && !k.get(X - 1, Y) && !(X > 56 && Y > 30)) back.push([X, Y]);
+  }
+  for (const [X, Y] of back) k.put(X, Y, Y < 40 ? '#a9b8cc' : '#66728a');
+  for (const [X, Y] of edge) k.put(X, Y, INK);
+
   // Sombra al pie de la roca y de las botas, que pisan más atrás que el borde del dibujo
   for (let y = 62; y < 75; y++) for (let x = 6; x < 80; x++) if (((x - 42) / 37) ** 2 + ((y - 73) / 9) ** 2 < 1) k.veil(x, y, [8, 5, 12], .5);
   k.loose(p, [59, 12]);
@@ -49,20 +63,20 @@ function draw(p) {
 }
 
 /* ---------- Poses ---------- */
-const READ = { by: 0, hx: 0, hy: 0, glow: 0, arm: null, glint: 0 };
+const READ = { by: 0, hx: 0, hy: 0, glow: 0, arm: null, glint: 0, book: { y: 0, leaf: 0 } };
 const DOWN = [[62, 34], [57, 43]];       // el brazo que se mueve sale y vuelve a donde descansa el dibujado
 const way = (a, b, k) => [point(a[0], b[0], k), point(a[1], b[1], k)];
 const reach = (to, k) => k > .05 ? way(DOWN, to, k) : null;
 
 const POSES = {
-  // Mira el fuego
+  // Lee
   leer: t => ({ ...READ, by: breathe(t), hy: t % 36 > 19 && t % 36 < 34 ? 1 : 0, glow: flicker(t), glint: t > 40 && t < 47 ? t - 40 : 0 }),
-  // Asiente a cada frase
-  pagina: f => ({ ...READ, hy: f > 0 && f < 5 ? (f > 1 && f < 4 ? 2 : 1) : 0, hx: f > 1 && f < 4 ? 1 : 0 }),
+  // Pasa la hoja
+  pagina: f => ({ ...READ, hy: f > 0 && f < 5 ? (f > 1 && f < 4 ? 2 : 1) : 0, hx: f > 1 && f < 4 ? 1 : 0, book: { y: 0, leaf: f / 6 } }),
   // Puño al pecho, inclina el yelmo y suben pavesas
   celebrar(f) {
     const k = ease(Math.min(f / 5, (25 - f) / 5));
-    return { ...READ, arm: reach([[61, 34], [51, 30]], k), hy: Math.round(2 * k), glow: f % 4 < 2 ? 1 : 0, glint: f > 8 && f < 15 ? f - 8 : 0, sparks: rising(f, EMBER) };
+    return { ...READ, arm: reach([[62, 28], [51, 24]], k), hy: Math.round(2 * k), glow: f % 4 < 2 ? 1 : 0, glint: f > 8 && f < 15 ? f - 8 : 0, sparks: rising(f, EMBER) };
   },
   // Apoya la mano en la empuñadura y la luz recorre la hoja
   objeto(f) {
@@ -87,7 +101,7 @@ const POSES = {
   // Cabecea y se queda dormido, con la barbilla en el pecho
   dormir(f) {
     const deep = f >= 24, nod = deep ? 3 : f % 12 < 8 ? Math.min(2, Math.floor(f % 12 / 3)) : 0;
-    return { ...READ, by: deep ? breathe(f) : 0, hy: nod, hx: nod > 1 ? 1 : 0, glow: flicker(f), breath: deep && f % 36 < 9 ? f % 36 : 0 };
+    return { ...READ, by: deep ? breathe(f) : 0, hy: nod, hx: nod > 1 ? 1 : 0, glow: flicker(f), book: { y: deep ? 2 : 0, leaf: 0 }, breath: deep && f % 36 < 9 ? f % 36 : 0 };
   },
 };
 
