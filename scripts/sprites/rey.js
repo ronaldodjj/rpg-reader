@@ -1,6 +1,6 @@
 /* El rey cartógrafo, sin trono: corona sin brillo, armiño sucio, un mapa y el cofre que le queda. */
 import { INK, RAMPS, arm, capsule, ease, figure, hash, noise, poly } from './engine.js';
-import { folds, gestures, rolled, seated, sheet, stones } from './seated.js';
+import { chair, folds, gestures, rolled, seated, sheet } from './seated.js';
 
 const { skin: SK, gold: GO, leather: RU, page: BO, steel: ST } = RAMPS;
 const GREEN = ['#070c0c', '#0f1c1a', '#1a302b', '#294a3f', '#46705a', '#83a07a'];
@@ -33,9 +33,9 @@ const chart = (k, line) => { // costas, rumbo y una cruz
 
 const draw = p => seated(p, {
   robe: GREEN, arm: { ramp: GREEN, hand: SK, cuff: GO[3] }, mouth: [48, 25],
-  seat: k => { stones(k); k.line(14, 61, 33, 61, GO[1]); k.part(poly([[12, 58], [35, 57], [36, 61], [12, 62]]), RAMPS.red, { round: 2, lit: .8 }); },
-  // Manto de armiño arrastrado por el suelo
-  back(k) { k.part(poly([[18, 38], [29, 42], [32, 64], [31, 75], [25, 73], [19, 76], [12, 74], [7, 77], [10, 66], [15, 54]]), RAMPS.red, { round: 5, lit: .8, bump: folds }); for (let x = 8; x < 31; x++) { const y = 75 - Math.sin(x * .5); k.line(x, y - 2, x, y + 1, FUR[x > 22 ? 3 : 2]); if (x % 5 === 0) k.set(x, y - 1, INK); } },
+  seat: k => chair(k, { cushion: RAMPS.red, trim: GO[4] }),
+  // El manto cuelga del respaldo hasta el suelo, con su orla de armiño
+  back(k) { k.part(poly([[6, 34], [17, 33], [20, 48], [16, 60], [12, 75], [3, 76], [3, 58]]), RAMPS.red, { round: 4, lit: 1.1, bump: folds }); for (let x = 2; x < 13; x++) { const y = 75 - Math.sin(x * .5); k.line(x, y - 2, x, y + 1, FUR[x > 8 ? 3 : 2]); if (x % 5 === 0) k.set(x, y - 1, INK); } },
   item(k) {
     // Cofre: lid lo abre
     const o = p.lid || 0;
@@ -44,7 +44,7 @@ const draw = p => seated(p, {
     k.part(poly([[68, 66], [83, 66], [83, 77], [68, 77]]), RU, { round: 2, lit: .85, bump: (x, y) => (Math.round(y) % 4 ? 0 : -.6) });
     for (const x of [70, 81]) k.line(x, o ? 66 : 61, x, 76, ST[3]); k.line(68, 66, 83, 66, ST[4]); k.part(poly([[74, 65], [77.4, 65], [77.4, 70], [74, 70]]), GO, { round: 1.4, lit: 1.1 }); k.set(75, 67, INK); k.set(76, 68, INK);
   },
-  belt(k) { k.line(26, 51, 45, 50, GO[2]); k.line(26, 52, 45, 51, RU[1]); k.part(poly([[37, 48.6], [41, 48.4], [41, 53], [37, 53.4]]), GO, { round: 1.4, lit: 1.2 }); k.line(31, 54, 30, 66, GO[1]); k.line(34, 54, 34, 68, GO[1]); },
+  belt(k) { k.line(26, 51, 45, 50, GO[2]); k.line(26, 52, 45, 51, RU[1]); k.part(poly([[37, 48.6], [41, 48.4], [41, 53], [37, 53.4]]), GO, { round: 1.4, lit: 1.2 }); k.line(38, 54, 39, 62, GO[1]); k.line(40, 54, 42, 61, GO[2]); },
   text: (k, t) => sheet(k, t, { wide: 4, mark: chart }), closed: k => rolled(k, RAMPS.red[4]),
   head(k) {
     // Melena por detrás y cara curtida

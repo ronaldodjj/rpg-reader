@@ -1,6 +1,6 @@
 /* El copista de la capucha roja: hábito raído, códice y una taza que humea. */
 import { INK, RAMPS, arm, capsule, ease, figure, poly } from './engine.js';
-import { closedBook, codex, folds, gestures, seated } from './seated.js';
+import { chair, closedBook, codex, folds, gestures, seated } from './seated.js';
 
 const { skin: SK, red: RD, leather: RU, gold: GO, page: BO, black: BK } = RAMPS;
 const CLAY = ['#140f10', '#2b2322', '#4c3d38', '#75604f', '#a88c6a', '#dcc394'];
@@ -28,14 +28,11 @@ const mug = (k, x, y) => {
 
 const draw = p => seated(p, {
   robe: RD, arm: { ramp: RD, hand: SK, cuff: '#1c0a0c' }, mouth: [47, 27],
-  // Se sienta en una pila de códices
+  // Butaca de madera con cojines verdes, y un par de libros debajo
   seat(k) {
-    [[10, 72, 28, 5, RU], [13, 67, 24, 5, ['#0c0f12', '#1a2228', '#2c3a40', '#43545a', '#66787a', '#93a09a']], [11, 62, 27, 5, RAMPS.leather]].forEach(([x, y, w, h, ramp]) => {
-      k.part(poly([[x, y], [x + w, y], [x + w, y + h], [x, y + h]]), ramp, { round: 2, lit: .85 });
-      k.line(x + 2, y + 1.6, x + w - 1, y + 1.6, BO[1]); k.line(x + 2, y + 3, x + w, y + 3, BO[2]); k.set(x + 6, y + 2, GO[2]);
-    });
+    k.part(poly([[22, 73], [37, 73], [37, 77], [22, 77]]), RD, { round: 1.6, lit: .8 }); k.line(24, 75, 36, 75, BO[2]);
+    chair(k, { cushion: ['#0a0f0d', '#16211b', '#26382c', '#3c5340', '#5e7454', '#8f9a6e'], trim: GO[3] });
   },
-  back(k) { k.part(poly([[20, 40], [28, 42], [31, 64], [28, 73], [25, 69], [21, 75], [18, 70], [14, 73], [16, 58]]), RD, { round: 5, lit: .72, bump: folds }); },
   item(k, p) {
     // Mesita de libros con la taza
     k.part(poly([[68, 72], [82, 72], [82, 77], [68, 77]]), RU, { round: 2, lit: .7 }); k.line(70, 74, 81, 74, BO[2]);

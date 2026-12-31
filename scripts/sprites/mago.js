@@ -1,6 +1,6 @@
 /* El mago del cristal: sombrero ciruela vencido por los años, barba larga y ojos que ya solo ven la luz del cristal. */
 import { INK, RAMPS, arm, capsule, ease, figure, flicker, noise, poly } from './engine.js';
-import { closedBook, codex, folds, gestures, seated, stones } from './seated.js';
+import { chair, closedBook, codex, folds, gestures, seated } from './seated.js';
 
 const { skin: SK, gold: GO, leather: RU } = RAMPS;
 const PLUM = ['#0c0711', '#1c0f20', '#331a34', '#532a49', '#7c405c', '#b8746e'];
@@ -22,8 +22,8 @@ function staff(k, flare) {
 
 const draw = p => seated(p, {
   robe: PLUM, under: GRAY, arm: { ramp: GRAY, hand: SK, r: [4, 4.6, 4.4], cuff: PLUM[4] }, mouth: [48, 27], cold: '#4f7a86', coldLow: '#2a4450',
-  seat: k => stones(k, ['#0b0f16', '#151c26', '#243038', '#38474e', '#52636a', '#7d8a86']),
-  back(k) { k.part(poly([[19, 38], [29, 42], [32, 64], [29, 75], [25, 71], [22, 76], [17, 72], [13, 75], [15, 56]]), GRAY, { round: 5, lit: .7, bump: folds }); },
+  // Sitial tallado en la roca, con una piel encima
+  seat: k => chair(k, { solid: true, frame: ['#0b0f16', '#151c26', '#243038', '#38474e', '#52636a', '#7d8a86'], cushion: BEARD.map((_, i) => ['#17120f', '#2e241d', '#4c3c2e', '#6e5842', '#94795a', '#c0a27a'][i]), trim: ICE[3] }),
   item: k => staff(k, p.flare || 0),
   belt(k) { k.line(26, 51, 45, 50, RU[4]); k.line(26, 52, 45, 51, RU[1]); k.part(capsule(30, 56, 2.4, 30.1, 57, 2.6), RU, { round: 2 }); k.set(31, 55, GO[3]); k.part(poly([[35, 53], [38, 53], [38, 59], [35, 59]]), ICE, { round: 1.4, lit: .8 }); k.set(36, 52, RU[4]); },
   text: (k, t) => codex(k, t, { cover: TOME, ink: '#4a6a66', initial: '#2f8a92' }),

@@ -60,10 +60,10 @@ export function seated(p, c) {
   const k = createTable(p), up = paint => k.shift(0, p.by, paint), robe = c.robe, under = c.under || BK;
   c.seat(k, p);
   if (c.back) c.back(k, p);
-  // Pierna lejana, objeto y brazo lejano
+  // Pierna lejana, estirada hacia el fuego; objeto y brazo lejano
   if (c.farLeg) c.farLeg(k); else {
-    k.part(poly([[36, 52], [55, 53], [60, 58], [62, 73], [54, 75], [50, 62], [36, 62]]), under, { round: 4, lit: .95, bump: folds });
-    k.part(poly([[55, 73], [61, 72], [67, 75], [68, 77], [55, 77]]), c.shoe || RAMPS.leather, { round: 2, lit: .8 });
+    k.part(poly([[36, 51], [54, 51], [60, 55], [69, 69], [64, 73], [53, 61], [36, 60]]), under, { round: 4, lit: .8, bump: folds });
+    k.part(poly([[64, 70], [68, 67], [72, 65.6], [74, 68], [72, 76.6], [66, 77]]), c.shoe || RAMPS.leather, { round: 2.4, lit: .75 });
   }
   if (c.item) c.item(k, p);
   up(() => sleeve(k, [45, 36], p.far, { ...c.arm, ramp: c.arm.far || c.arm.ramp, lit: .85 }));
@@ -71,8 +71,8 @@ export function seated(p, c) {
   up(() => { if (c.torso) c.torso(k, p); else k.part(poly([[24, 34], [32, 27.6], [42, 28], [47.4, 33], [47.6, 44], [46, 54], [25, 55], [23, 44]]), robe, { round: 8, lit: 1.05, bump: folds }); });
   // Falda del hábito y pie cercano
   if (c.skirt) c.skirt(k, p); else {
-    k.part(poly([[49, 72], [56, 72], [62, 75], [63, 77], [48, 77]]), c.shoe || RAMPS.leather, { round: 2, lit: 1 });
-    k.part(poly([[24, 53], [45, 51], [54, 53.6], [57, 58], [56, 67], [58, 73.6], [52, 73], [48, 75], [44, 73], [40, 75], [36, 71], [32, 73], [27, 65]]), robe, { round: 6, lit: 1.1, bump: folds });
+    k.part(poly([[58, 71], [62, 69], [67, 67.6], [69, 70], [67, 76.6], [59, 77]]), c.shoe || RAMPS.leather, { round: 2.4, lit: 1 });
+    k.part(poly([[24, 52], [45, 50.6], [52, 52.6], [56, 57], [60, 64], [64, 70.6], [58, 74], [54, 70], [50, 66], [46, 68], [42, 64], [37, 66], [32, 63], [25, 62]]), robe, { round: 6, lit: 1.1, bump: folds });
   }
   if (c.belt) c.belt(k, p);
   if (p.text) c.text(k, p.text, p); else c.closed(k, p);
@@ -105,7 +105,7 @@ export function gestures({ near = [[25, 51], [46, 49]], far = [[52, 44], [59, 48
       const low = [[52, 47], [58, 60]], back = [[52, 40], [53, 29]], cast = [[55, 38], [65, 36]];
       const a = f < 6 ? arm(REST.far, low, ease(f / 5)) : f < 11 ? arm(low, back, ease((f - 5) / 5)) : f < 26 ? arm(back, cast, ease((f - 10) / 2)) : arm(cast, REST.far, ease((f - 26) / 7));
       const [x, y] = a[1], k = (f - 11) / 7;
-      const stick = f < 5 ? [62, 73, .1] : f < 12 ? [x + 3, y - 1, -.5 - Math.max(0, f - 5) * .1] : f < 18 ? [mix(68, 102, k), mix(34, 66, k) - Math.sin(k * Math.PI) * 16, k * 7] : null;
+      const stick = f < 5 ? null : f < 12 ? [x + 3, y - 1, -.5 - Math.max(0, f - 5) * .1] : f < 18 ? [mix(68, 102, k), mix(34, 66, k) - Math.sin(k * Math.PI) * 16, k * 7] : null;
       return { ...REST, far: a, stick, hx: f > 10 && f < 24 ? 1 : 0, hy: f > 2 && f < 8 ? 2 : 0, glow: f > 18 && f < 30 ? 1 : 0 };
     },
     // Baja el texto, se yergue y respira hondo
@@ -120,7 +120,18 @@ export function gestures({ near = [[25, 51], [46, 49]], far = [[52, 44], [59, 48
     },
   };
 }
-export const stones = (k, ramp = RO) => {
-  k.part(poly([[12, 60], [36, 59], [37, 64], [35, 66], [37, 77], [10, 77], [12, 66], [10, 63]]), ramp, { round: 3, lit: .8, bump: (x, y) => noise(x / 3, y / 3) * 1.6 });
-  k.line(12, 65, 35, 65, INK);
-};
+/* Asiento con respaldo reclinado y cojín. De madera se ve el hueco entre las patas; solid lo hace de piedra maciza. */
+export function chair(k, { frame = RAMPS.leather, cushion, solid, trim }) {
+  const grain = solid ? (x, y) => noise(x / 3, y / 3) * 1.6 : (x, y) => Math.sin(x * 1.4 + y * .2) * .3;
+  if (solid) { k.part(poly([[11, 61], [46, 60], [45, 77], [9, 77]]), frame, { round: 3, lit: .95, bump: grain }); k.line(11, 69, 45, 69, INK); }
+  else {
+    for (const x of [20, 39]) k.part(capsule(x, 63, 1.4, x, 74, 1.2), frame, { round: 1.4, lit: .6 });
+    k.line(15, 71, 44, 71, frame[1]); k.line(15, 72, 44, 72, frame[2]);
+    for (const x of [14, 44]) k.part(poly([[x - 2, 62], [x + 2, 62], [x + 1.6, 77], [x - 1.6, 77]]), frame, { round: 1.6, lit: 1.25 });
+  }
+  k.part(poly([[5.6, 31], [7, 26], [11, 23], [16, 23.4], [19.6, 27], [27, 61], [13, 63]]), frame, { round: 3, lit: 1.3, bump: grain });
+  k.part(poly([[9.4, 31], [11.6, 27.4], [15.6, 27.6], [24, 58], [16, 59]]), cushion, { round: 3, lit: 1.2, bump: folds });
+  if (trim) for (const [x, y] of [[8, 28], [11, 25], [15, 25], [18, 28]]) k.set(x, y, trim);
+  k.part(poly([[11, 60], [47, 59], [48, 63.4], [11, 64.4]]), frame, { round: 2, lit: 1.25 });
+  k.part(poly([[15, 56.6], [45, 55.6], [48, 59], [46, 60.6], [14, 61]]), cushion, { round: 2.4, lit: 1.25 });
+}

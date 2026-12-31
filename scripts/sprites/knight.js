@@ -1,6 +1,7 @@
 /* El caballero de la catedral. Solo el yelmo va píxel a píxel.
    POSES dice dónde está cada parte en cada paso; draw la pinta. */
-import { EMBER, INK, RAMPS, arm, breathe, capsule, createTable, ease, figure, flicker, hash, mix, noise, poly, rising } from './engine.js';
+import { EMBER, INK, RAMPS, arm, breathe, capsule, createTable, ease, figure, flicker, hash, mix, poly, rising } from './engine.js';
+import { chair } from './seated.js';
 
 const { steel: ST, leather: RU, page: BO, gold: GO, rock: RO, red: RD, black: BK } = RAMPS;
 const SILVER = '#c9bba8';
@@ -17,19 +18,14 @@ function draw(p) {
     }
   };
 
-  /* --- Asiento: capitel caído --- */
-  part(poly([[12, 60], [35, 59], [37, 63], [34, 65], [36, 77], [11, 77], [13, 65], [10, 63]]), RO, { round: 3, lit: .8, bump: (x, y) => noise(x / 3, y / 3) * 1.6 });
-  line(12, 65, 35, 65, INK);
+  /* --- Asiento: un sitial del coro de la catedral --- */
+  chair(k, { cushion: ['#0c0a10', '#1a161f', '#2c2632', '#443a44', '#65555a', '#92796c'], trim: GO[3] });
 
-
-  /* --- Faldón por detrás, sobre la piedra --- */
-  part(poly([[22, 50], [32, 52], [34, 66], [31, 71], [28, 68], [24, 73], [20, 70], [17, 72], [16, 63]]), BK, { round: 4, lit: 1.1, bump: x => Math.sin(x * 1.3) * .6 });
-
-  /* --- Pierna lejana --- */
-  part(capsule(36, 57, 4.6, 55, 57, 4), ST, { lit: .6, round: 3 });
-  part(capsule(56, 58, 3.6, 59, 72, 2.7), ST, { lit: .62, round: 3 });
-  part(poly([[56, 71], [61, 71], [67, 74.6], [69, 77], [55, 77]]), ST, { lit: .62, round: 3 });
-  line(57, 74, 63, 74, INK);
+  /* --- Pierna lejana, estirada hacia el fuego --- */
+  part(capsule(36, 55, 4.4, 54, 54, 3.8), ST, { lit: .6, round: 3 });
+  part(capsule(56, 55, 3.6, 66, 70, 2.7), ST, { lit: .62, round: 3 });
+  part(poly([[64, 70], [68, 67], [71.6, 65], [73.6, 67.4], [71.6, 76.4], [66, 77]]), ST, { lit: .62, round: 3 });
+  line(67, 70, 71, 74, INK);
 
   /* --- Espada de guarda curva. La punta no se mueve del suelo --- */
   const drawSword = () => {
@@ -72,15 +68,15 @@ function draw(p) {
   });
 
   /* --- Faldón: paño negro debajo, pierna y paño rojo encima --- */
-  part(poly([[27, 54], [45, 53], [52, 57], [50, 68], [47, 71], [44, 70], [41, 71], [37, 71], [33, 72], [29, 67]]), BK, { round: 4, lit: 1.15, bump: (x, y) => Math.sin(x * 1.15 - y * .1) * .6 });
-  trim([[30, 69], [33, 71], [37, 70], [41, 70], [45, 69]], false);
-  part(capsule(50, 60, 3.8, 48.6, 71, 3.1), ST, { round: 4, lit: 1.1 });
-  part(poly([[45, 70], [52, 70], [59, 74], [60, 77], [44, 77]]), ST, { round: 3, lit: 1.05 });
-  line(46, 73, 53, 73, INK); line(46, 67, 52, 67, INK); line(48, 75, 57, 75, ST[1]);
-  part(poly([[25, 53], [45, 52], [52, 54.5], [53, 58], [47, 60.5], [41, 63], [35, 68], [29, 64], [25, 59]]), RD, { round: 5, lit: 1.12, bump: (x, y) => Math.sin(x * .7 + y * .55) * .5 });
-  trim([[29, 64], [35, 68], [41, 63], [47, 60.5], [53, 58]]);
+  part(poly([[25, 54], [45, 53], [51, 57], [49, 66], [45, 68], [41, 67], [36, 68], [31, 67], [26, 64]]), BK, { round: 4, lit: 1.15, bump: (x, y) => Math.sin(x * 1.15 - y * .1) * .6 });
+  trim([[27, 64], [31, 66], [36, 67], [41, 66], [45, 67]], false);
+  part(capsule(52, 58, 3.8, 60.6, 70.6, 3), ST, { round: 4, lit: 1.1 });
+  part(poly([[57.6, 71], [62, 68.6], [66.6, 66.6], [69, 69], [67, 76.4], [59, 77]]), ST, { round: 3, lit: 1.05 });
+  line(56, 68, 61, 65, INK); line(58, 71.4, 63.6, 68.4, INK); line(65, 69, 63, 75, ST[1]);
+  part(poly([[25, 52], [45, 51], [52, 53], [53, 57], [47, 60], [41, 62.4], [35, 65], [29, 63], [24, 59]]), RD, { round: 5, lit: 1.12, bump: (x, y) => Math.sin(x * .7 + y * .55) * .5 });
+  trim([[29, 63], [35, 65], [41, 62.4], [47, 60], [53, 57]]);
   // escudetes negros junto al ribete
-  for (const [x, y] of [[36, 62], [42, 58.6], [47.6, 56.4]]) { for (let k = 0; k < 3; k++) line(x, y + k, x + 2 - (k === 2 ? 1 : 0), y + k, BK[1]); set(x + 1, y + 3, SILVER); set(x - 1, y + 1, '#8d8078'); set(x + 3, y + 1, SILVER); }
+  for (const [x, y] of [[35, 60], [41, 57.6], [46.6, 55.4]]) { for (let k = 0; k < 3; k++) line(x, y + k, x + 2 - (k === 2 ? 1 : 0), y + k, BK[1]); set(x + 1, y + 3, SILVER); set(x - 1, y + 1, '#8d8078'); set(x + 3, y + 1, SILVER); }
   part(poly([[48, 53], [54, 53.4], [56, 57], [54, 61], [50, 62], [47.4, 58]]), ST, { round: 3, lit: 1.15 }); // rodillera
   line(49, 57.4, 55, 57.2, INK); set(53, 55, ST[6]);
 
@@ -186,7 +182,7 @@ const POSES = {
     const low = [[52, 47], [58, 60]], back = [[52, 40], [52, 29]], cast = [[55, 38], [65, 36]];
     const a = f < 6 ? arm(REST.far, low, ease(f / 5)) : f < 11 ? arm(low, back, ease((f - 5) / 5)) : f < 26 ? arm(back, cast, ease((f - 10) / 2)) : arm(cast, REST.far, ease((f - 26) / 7));
     const [x, y] = a[1], k = (f - 11) / 7;
-    const stick = f < 5 ? [62, 73, .1] : f < 12 ? [x + 3, y - 1, -.5 - Math.max(0, f - 5) * .1] : f < 18 ? [mix(68, 102, k), mix(34, 66, k) - Math.sin(k * Math.PI) * 16, k * 7] : null;
+    const stick = f < 5 ? null : f < 12 ? [x + 3, y - 1, -.5 - Math.max(0, f - 5) * .1] : f < 18 ? [mix(68, 102, k), mix(34, 66, k) - Math.sin(k * Math.PI) * 16, k * 7] : null;
     return { ...REST, far: a, stick, hx: f > 10 && f < 24 ? 1 : 0, hy: f > 2 && f < 8 ? 2 : 0, glow: f > 18 && f < 30 ? 1 : 0 };
   },
   // Baja el pergamino, se yergue y mira al eclipse

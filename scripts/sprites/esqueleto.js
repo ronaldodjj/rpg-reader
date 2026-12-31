@@ -1,6 +1,6 @@
 /* Osario: huesos con manto raído, aureola de oro y una brasa que le arde en el pecho. */
 import { INK, RAMPS, arm, capsule, ease, figure, flicker, hash, noise, poly } from './engine.js';
-import { folds, gestures, rolled, seated, sheet } from './seated.js';
+import { chair, folds, gestures, rolled, seated, sheet } from './seated.js';
 
 const { bone: BN, black: BK, gold: GO, rock: RO, steel: ST } = RAMPS;
 const MANTLE = ['#0b070e', '#1a0f1b', '#2f1a2b', '#4a283a', '#6e3d48', '#a0645a'];
@@ -30,17 +30,16 @@ const littleSkull = ['.1233.', '123344', '1kk3kk', '1kk3kk', '.13k3.', '..k3k.']
 
 const draw = p => seated(p, {
   robe: MANTLE, arm: { ramp: MANTLE, hand: BN, bone: true, lit: 1.2 }, cold: '#5a6076',
-  // Aureola lisa, detrás de la cabeza, y asiento de cráneos
+  // Sitial de piedra con cráneos y, detrás de la cabeza, la aureola lisa
   seat(k) {
+    chair(k, { solid: true, frame: RO, cushion: MANTLE });
+    for (const [x, y] of [[11, 70], [18, 70], [25, 70], [32, 70], [38, 70]]) k.grid(littleSkull, x, y, SKULL);
     const hx = 35.5 + p.hx * .5, hy = 17 + p.by + p.hy * .5;
     for (let a = 0; a < 360; a += 2) { const c = Math.cos(a / 57.3), s = Math.sin(a / 57.3), n = (c * .6 - s * .5 + 1) / 2; k.set(hx + c * 14, hy + s * 14, GO[1 + Math.round(n * 3)]); k.set(hx + c * 13, hy + s * 13, GO[Math.round(n * 3)]); if (a % 24 < 10) k.set(hx + c * 11, hy + s * 11, GO[1]); }
-    k.part(poly([[11, 61], [36, 60], [38, 77], [9, 77]]), RO, { round: 3, lit: .5 });
-    for (const [x, y] of [[9, 70], [16, 71], [23, 70], [30, 71], [12, 64], [19, 65], [26, 64], [32, 64]]) k.grid(littleSkull, x, y, SKULL);
   },
-  back(k) { k.part(poly([[19, 38], [29, 42], [32, 64], [30, 74], [27, 68], [24, 76], [21, 69], [17, 75], [16, 67], [12, 70], [15, 55]]), MANTLE, { round: 5, lit: .75, bump: folds }); },
   farLeg(k) {
-    k.part(capsule(38, 57, 2.2, 56, 56, 1.8), BN, { round: 2, lit: .6 });
-    k.part(capsule(57, 57, 2.2, 59, 73, 1.4), BN, { round: 2, lit: .65 }); k.part(poly([[57, 73], [61, 73], [67, 75.6], [67, 77], [57, 77]]), BN, { round: 1.6, lit: .65 });
+    k.part(capsule(38, 55, 2.2, 55, 54, 1.8), BN, { round: 2, lit: .6 });
+    k.part(capsule(56, 55, 2.2, 67, 72, 1.4), BN, { round: 2, lit: .65 }); k.part(poly([[66, 71], [69, 68], [72, 66], [73.6, 67], [71, 76.6], [67, 77]]), BN, { round: 1.6, lit: .65 });
   },
   // Espada mellada, clavada
   item(k) {
@@ -60,10 +59,10 @@ const draw = p => seated(p, {
     k.part(poly([[30, 49], [45, 48], [47, 53], [41, 56], [31, 55]]), BN, { round: 2.6, lit: .9 });
   },
   skirt(k) {
-    k.part(capsule(32, 57, 2.6, 50, 58, 2.2), BN, { round: 2.2, lit: 1 });
-    k.part(capsule(51, 59, 2.6, 50, 73, 1.6), BN, { round: 2.2, lit: 1.1 }); k.line(51.6, 62, 51, 71, BN[1]);
-    k.part(poly([[47, 73], [52, 73], [59, 75.6], [60, 77], [47, 77]]), BN, { round: 1.8, lit: 1.05 }); k.line(54, 76, 58, 76, BN[1]);
-    k.part(poly([[25, 53], [38, 52], [46, 54], [47, 60], [44, 58], [43, 66], [40, 61], [38, 71], [35, 63], [32, 72], [30, 64], [26, 67]]), MANTLE, { round: 5, lit: 1.1, bump: folds });
+    k.part(capsule(32, 56, 2.6, 50, 56, 2.2), BN, { round: 2.2, lit: 1 });
+    k.part(capsule(51, 57, 2.8, 61, 73, 1.6), BN, { round: 2.2, lit: 1.1 }); k.line(53, 61, 59.6, 71.6, BN[1]);
+    k.part(poly([[59, 73], [63, 70], [66.6, 68], [68, 69.4], [65.6, 76.6], [60, 77]]), BN, { round: 1.8, lit: 1.05 }); k.line(65, 71, 63, 75, BN[1]);
+    k.part(poly([[25, 52], [38, 51], [46, 53], [48, 59], [45, 58], [44, 66], [41, 61], [38, 69], [35, 62], [32, 68], [30, 62], [25, 63]]), MANTLE, { round: 5, lit: 1.1, bump: folds });
   },
   text: (k, t) => sheet(k, t, { torn: 1 }), closed: k => rolled(k, MANTLE[4]),
   head(k) {
