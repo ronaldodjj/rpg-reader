@@ -34,7 +34,13 @@ body {
   position: fixed;
   inset: 0 auto auto 0;
 }
+#scene { isolation: isolate; }
 #scene canvas { display: block; image-rendering: pixelated; }
+/* Atmósfera (src/atmosphere.js): luz suave sobre los píxeles nítidos */
+#scene .air { position: absolute; pointer-events: none; }
+#scene .shade { image-rendering: auto; mix-blend-mode: multiply; }
+#scene .shine { image-rendering: auto; mix-blend-mode: screen; }
+#scene .near { image-rendering: auto; will-change: transform; }
 
 #backdrop { position: fixed; inset: 0 auto auto 0; width: 100%; object-fit: cover; }
 

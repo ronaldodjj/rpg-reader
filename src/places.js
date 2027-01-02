@@ -1,7 +1,9 @@
 /* El lugar de cada personaje. paint dibuja lo fijo, de atrás hacia delante; live, lo que se mueve en cada paso.
    Las piezas comunes (cielo, montañas, suelo…) las presta scene.js; mood() da el cielo del capítulo. Rampas de color: de oscuro a claro. */
+import { LEDGE, MARGIN } from './depth.js';
+
 export function createPlaces(kit) {
-  const { put, dot, tone, noise, fbm, hash, dither, clamp, smooth, foliage, rock, hill, sky, mountains, ground, light, g, size } = kit;
+  const { put, dot, tone, noise, fbm, hash, dither, clamp, smooth, foliage, rock, hill, sky, mountains, ground, light, depth, g, size } = kit;
   const TAU = Math.PI * 2;
 
   /* ---------- Piezas ---------- */
@@ -39,7 +41,7 @@ export function createPlaces(kit) {
   // Peñascos a los lados y piedras sueltas, dejando libre el centro
   function edges(p, bush = true) {
     const { W, H } = size(), { gy } = g, k = clamp(W / 260, .7, 1.2), low = H - gy;
-    for (const [x, y, rx, ry] of [[W - 4, gy + low * .5, 16, 12], [W * .17, gy + low * .56, 13, 9], [W * .31, gy + low * .8, 10, 7], [W * .77, gy + low * .56, 8, 6]]) {
+    for (const [x, y, rx, ry] of [[W - 4, gy + low * .5, 16, 12], [W * .17, gy + low * .56, 13, 9], [W * .31, gy + low * .8, 10, 7], [MARGIN + (W - MARGIN * 2) * .77, gy + low * .56, 8, 6]]) {
       rock(p, Math.round(x), Math.round(y), Math.round(rx * k), Math.round(ry * k));
     }
     if (!bush) return;
@@ -66,27 +68,28 @@ export function createPlaces(kit) {
   function slabs(p, topAt = () => g.gy + 5) {
     light.on(light.FLOOR);
     const { W, H } = size(), { gy, fx, fy } = g;
-    for (let y = gy + 3; y < H; y++) for (let x = 0; x < W; x++) {
+    for (let y = gy + 3; y < H - LEDGE + 2; y++) for (let x = 0; x < W; x++) {
       if (y < topAt(x)) continue;
       const k = (y - gy + 9) / (H - gy), u2 = (x - fx) / k, row = Math.floor(Math.log(k) * 5.2), fr = Math.log(k) * 5.2 - row;
       const joint = fr < .12 || Math.abs(((u2 / 26 + (row & 1) * .5) % 1 + 1) % 1) < .035 / k;
       const near = 1 - Math.hypot((x - fx) / Math.min(W * .55, 150), (y - fy) / ((H - gy) * .95));
       const slab = hash(Math.floor(u2 / 26 + (row & 1) * .5), row, 31);
-      let v = .1 + Math.max(0, near) * .92 + (slab - .5) * .14 + (fbm(x / 6, y / 2, 33) - .5) * .3 - (joint ? .2 : 0);
+      let v = .1 + Math.max(0, near) * .92 + (slab - .5) * .26 + (fbm(x / 9, y / 2, 33) - .5) * .2 - (joint ? .24 : 0) + .05;
       let color = tone(p.dirt, clamp(v, 0, 1), x, y, .35);
-      if (dither(x, y) < ((y - gy) / (H - gy) - .74) * 3.6) color = p.base;
       put(x, y, color);
     }
     light.on(light.PROP);
   }
   // Velas: la cera es fija y la llama va en cada paso. Cada una es [x, pie, alto]
   function tallow(list, p) {
-    for (const [x, y, h] of list) { box(x, y - h, 2, h, '#b89c78'); for (let j = 1; j < h; j++) put(x + (x < g.fx ? 0 : 1), y - j, '#6c5648'); box(x - 1, y, 4, 1, p.stone[1]); }
+    for (const [x, y, h] of list) { light.stand(y); box(x, y - h, 2, h, '#b89c78'); for (let j = 1; j < h; j++) put(x + (x < g.fx ? 0 : 1), y - j, '#6c5648'); box(x - 1, y, 4, 1, p.stone[1]); }
   }
-  function burn(list, t, wax) {
+  function burn(list, t, wax, foot, dry) {
     for (const [x, y, h] of list) {
+      depth.stand(foot ?? y);
       const f = hash(x, t >> 1);
       glow(x + 1, y - h - 2, 6 + f * 1.5, '255,160,70', .05);
+      if (!wax && !dry && y > g.gy + 2) for (let d = 1; d < 11; d++) if (hash(x, d, t >> 2) > .25) dot(x - (d & 1), y + d, `rgba(255,150,64,${.6 - d * .05})`, 3);
       if (wax) dot(x, y - h, '#b89c78', 2, h);
       dot(x, y - h - 2, '#f0883a', 2, 2); dot(x + (f > .5 ? 1 : 0), y - h - (f > .3 ? 4 : 3), '#ffd98a', 1, 2);
     }
@@ -105,9 +108,9 @@ export function createPlaces(kit) {
   /* ---------- Caballero: catedral derruida, con el eclipse en el rosetón ---------- */
   const cathedral = {
     palette: {
-      sky: ['#0d0b14', '#15111b', '#1f1822', '#2c2028', '#3d2a2e', '#543832', '#704a38', '#8f6040', '#ae7a4a', '#c89858'],
-      cloud: ['#241a24', '#382830', '#5a3c38'], orb: '#07060b', halo: '#ffb868', sun: false,
-      mountain: ['#17131c', '#201a24', '#30262c', '#4a3634'], hill: ['#17131b', '#110e15'],
+      sky: ['#0e1020', '#131729', '#1a2036', '#232b46', '#2e3957', '#3c4a6a', '#4c5d7e', '#5f7292', '#768aa6', '#90a2b8'],
+      cloud: ['#1a2036', '#2a3552', '#45587a'], orb: '#07060b', halo: '#ffb868', sun: false,
+      mountain: ['#161b2e', '#1e2640', '#2c3856', '#40506f'], hill: ['#131829', '#0e1220'],
       stone: ['#0a080e', '#15101a', '#211925', '#332631', '#4c3b40', '#72594e', '#9c8060'],
       gold: ['#3a2412', '#7a5020', '#b98434'], blood: ['#30101a', '#541a24', '#7c2a2c'],
       grass: ['#0f0d13', '#1a171d', '#28232a', '#3a3234'], dirt: ['#15131a', '#242028', '#383035', '#574540', '#80604a', '#b08454'],
@@ -156,7 +159,7 @@ export function createPlaces(kit) {
       }
     },
     greatsword(x, y, h, lean, p, tied) {
-      light.caster(x, y, 3, h);
+      light.caster(x, y, 3, h); light.stand(y);
       const at = d => [x + lean * d, y - d], guard = Math.round(h * .7);
       for (let d = 0; d < h; d++) {
         const [X, Y] = at(d);
@@ -177,11 +180,12 @@ export function createPlaces(kit) {
     },
     cloths() {
       const { W, hy, ax, aw } = this.layout();
-      return [[W > 300 ? W * .165 : W * .15, hy * .2, 12, hy * .78], [ax + aw + (W > 300 ? 44 : 21), hy * .16, 11, hy * .7]].map(q => q.map(Math.round));
+      return [[W > 300 ? W * .1 : W * .12, hy * .1, 17, hy * .8], [ax + aw + (W > 300 ? 42 : 20), hy * .08, 17, hy * .78]].map(q => q.map(Math.round));
     },
     censer() { const { W, hy } = this.layout(); return { x: Math.round(W * (W > 300 ? .3 : .3)), len: Math.round(hy * .62) }; },
     paint(p) {
       const { W, H, hy, gy, sy, aw, ax, sill } = this.layout(), u = g.u;
+      light.on(light.FAR);
       sky(p);
       // Eclipse, en el centro del rosetón
       const ry = Math.round(sy - aw * .42), rr = aw * .56, r = Math.max(8, Math.round(aw * .27));
@@ -194,28 +198,35 @@ export function createPlaces(kit) {
       }
       mountains(p);
       hill(p.hill[0], x => hy + 18 * u - 8 * fbm(x / 26, 3, 4), 11);
+      // Pilares rotos, perdidos en la bruma
+      for (const [f, w, h] of [[-.62, 13, .5], [-.12, 10, .36], [.34, 9, .2], [.6, 8, .26], [1.9, 11, .34], [2.5, 9, .22]]) {
+        const x = Math.round(ax + f * aw), top = Math.round(sill - h * hy);
+        for (let y = top; y < gy + 6; y++) for (let i = 0; i < w; i++) put(x + i, y, tone(p.mountain, clamp(.15 + i / w * .5 + (noise((x + i) / 3, y / 4, 14) - .5) * .3 - ((y - top) % 11 === 0 ? .2 : 0) - (y - top) / (hy * 3), 0, 1), x + i, y, .5));
+        box(x - 2, top, w + 4, 3, p.mountain[2]); box(x - 2, top + 3, w + 4, 1, p.mountain[0]);
+      }
       // Muro del ábside: el lado derecho se vino abajo
+      light.on(light.WALL);
       const lost = (x, y) => {
         const k = (x - ax) / aw;
         return y < hy * .1 + noise(x / 5, 2, 7) * 9 + smooth((k - .15) / 1.3) * hy * .34 + smooth((k - 1.7) / .7) * hy * .3 - smooth((k - 2.6) / .5) * hy * .7 + noise(x / 3, 5, 8) * 5;
       };
       for (let x = 0; x < W; x++) for (let y = 0; y < gy + 6; y++) {
         if (lost(x, y) || this.arch(x, y)) continue;
-        const row = Math.floor((gy + 6 - y) / 7), c = x + row % 2 * 7, joint = (gy + 6 - y) % 7 === 0 || c % 14 === 0;
+        const up = (gy + 6 - y) % 10, row = Math.floor((gy + 6 - y) / 10), c = x + row % 2 * 11 + Math.floor(hash(row, 4, 5) * 5), col = Math.floor(c / 21), joint = up === 0 || c % 21 === 0;
         const fire = 1 - Math.hypot((x - g.fx) / (W * .5), (y - gy) / (hy * 1.1));
-        let v = .06 + hash(Math.floor(c / 14), row, 5) * .08 + (noise(x / 4, y / 4, 6) - .5) * .15 + Math.max(0, fire) * (x < g.fx ? .27 : .44) - (joint ? .12 : 0);
+        let v = .2 + hash(col, row, 5) * .13 + (noise(x / 4, y / 4, 6) - .5) * .13 + Math.max(0, fire) * .36 - (joint ? .17 : up === 9 ? -.07 : up === 1 ? .05 : 0);
         if (lost(x, y - 2)) v += .22;
         if (this.arch(x, y, 5)) v = (this.arch(x, y, 1) ? .62 : this.arch(x, y, 3) ? .24 : .42) + (noise(x / 2, y / 3, 3) - .5) * .2; // molduras
         put(x, y, tone(p.stone, clamp(v, 0, 1), x, y, .3));
       }
       // Tracería del rosetón y parteluces, con tramos perdidos
       const trace = (x, y, v) => { if (this.arch(x, y)) { put(x, y, tone(p.stone, v, x, y, .2)); } };
-      for (let y = -rr - 3; y <= rr + 3; y++) for (let x = -rr - 3; x <= rr + 3; x++) {
-        const d = Math.hypot(x, y), a = Math.atan2(y, x), petal = Math.abs(((a / TAU * 10 + 10) % 1) - .5);
-        if (a > -1.25 && a < -.3 && d > rr * .62) continue;
-        if (d > rr - 1.6 && d < rr + 1.6) trace(ax + x, ry + y, d < rr ? .5 : .16);
-        else if (d > rr * .7 && d < rr && petal > .5 - 1.1 / d * 1.6) trace(ax + x, ry + y, .34);
-        else if (Math.abs(d - rr * .72) < .8 && petal < .33) trace(ax + x, ry + y, .3);
+      for (let y = -rr - 4; y <= rr + 4; y++) for (let x = -rr - 4; x <= rr + 4; x++) { // aro de dovelas, en dos vueltas
+        const d = Math.hypot(x, y), a = Math.atan2(y, x), from = r * 1.42, mid = (from + rr) / 2 + 1;
+        if (d < from || d > rr + 3) continue;
+        const outer = d > mid, n = outer ? 22 : 16, k = ((a / TAU * n + n + (outer ? .5 : 0)) % 1), stone = hash(Math.floor(a / TAU * n + n), outer ? 1 : 2, 15);
+        const joint = Math.min(k, 1 - k) * TAU * d / n < .7 || Math.abs(d - mid) < .7;
+        trace(ax + x, ry + y, clamp(joint ? .1 : d < from + 1.5 ? .92 : .38 + stone * .2 + (outer ? -.06 : .14) - y / rr * .08, 0, 1));
       }
       for (const [f, top] of [[-.36, 0], [.02, 0], [.4, .55]]) for (let y = Math.round(ry + rr - 1 + top * (sill - ry - rr)); y < sill; y++) {
         const x = Math.round(ax + f * aw); trace(x - 1, y, .1); trace(x, y, .34); trace(x + 1, y, .5);
@@ -237,32 +248,44 @@ export function createPlaces(kit) {
       // Escombros, dolientes y espadas de otros penitentes
       for (const [x, y, rx, ry2] of [[ax + aw * .5, gy + 7, 9, 6], [ax + aw * .82, gy + 8, 12, 9], [ax + aw + 30, gy + 9, 10, 7], [W * .97, gy + 16, 13, 10], [W * .03, gy + 17, 13, 9]]) rock(p, Math.round(x), Math.round(y), rx, ry2);
       const tall = Math.round(clamp(hy * .62, 36, 56));
+      light.stand(gy + 9);
       for (const x of W > 300 ? [W * .115, W * .925] : [W * .13]) { this.plinth(Math.round(x) - 10, 21, gy + 1, 9, p, .5); this.mourner(Math.round(x), gy + 2, tall, p); }
       this.greatsword(fx + 47, fy - 1, 37, -.1, p, true); this.greatsword(fx + 66, fy + 7, 41, .14, p, false);
       if (W > 300) this.greatsword(fx + 92, fy - 2, 35, -.05, p, false);
       tallow(this.candles(), p);
+      light.on(light.WALL);
       for (const [x, y, w] of this.cloths()) box(x - 2, y - 2, w + 4, 2, p.stone[5]);
     },
     live(p, t) {
       const { W, H } = size();
+      depth.on(light.WALL);
       for (const [x, y, w, h] of this.cloths()) {
-        banner(x, y, w, h, [p.blood[0], p.blood[1], p.gold[0]], t * .7, .62);
-        for (let j = 5; j < Math.min(24, h * .4); j++) dot(x + w / 2 + Math.sin(t * .11 + j * .3 + x) * j / h * 2.4, y + j, p.gold[1]);
-        dot(x + w / 2 - 2, y + 11, p.gold[1], 5, 1);
+        banner(x, y, w, h, ['#6e1a26', '#8c2430', '#a8702c'], t * .7, .3);
+        const q = j => Math.round(Math.sin(t * .112 + j * .3 + x) * j / h * 2.4), m = x + (w >> 1) - 1, top = Math.round(h * .16), bar = Math.round(h * .3);
+        for (let j = top; j < h * .62; j++) dot(m + q(j), y + j, '#d09a40', 3);
+        for (let j = bar; j < bar + 3; j++) dot(m - 4 + q(j), y + j, '#d09a40', 11);
       }
       burn(this.candles(), t);
       // Incensario
-      const c = this.censer(), a = Math.sin(t * .055) * .2, cx = c.x + Math.sin(a) * c.len, cy = Math.cos(a) * c.len;
-      for (let i = 0; i < c.len; i += 2) dot(c.x + Math.sin(a) * i, Math.cos(a) * i, i % 4 ? p.stone[4] : p.stone[2]);
-      for (let i = 0; i < 9; i++) { const life = (t * .4 + i * 4) % 36; dot(cx - Math.sin(a) * life * .4 + Math.sin(life * .3 + i) * 2, cy - 2 - life * .7, `rgba(170,150,150,${.2 - life * .005})`, 2, 1); }
-      glow(cx, cy + 3, 7, '255,130,50', .06);
-      dot(cx - 2, cy, p.gold[1], 5, 1); dot(cx - 3, cy + 1, p.gold[2], 7, 1); dot(cx - 3, cy + 2, '#e0702c', 7, 1); dot(cx - 3, cy + 3, p.gold[1], 7, 2); dot(cx - 1, cy + 5, p.gold[0], 3, 1);
+      depth.stand(g.gy + 4);
+      // Farol de hierro, que apenas se mece
+      const c = this.censer(), q = Math.round(Math.sin(t * .05) * 1.2), x = c.x + q, y = c.len;
+      for (let j = 0; j < y - 8; j++) if (j % 4) dot(c.x + q * j / y + (j % 8 > 4 ? 1 : 0), j, '#4a4250');
+      const f = hash(7, t >> 1);
+      dot(x - 1, y - 9, '#5c505a', 3, 2); dot(x - 3, y - 7, '#3a323e', 7, 2); dot(x - 5, y - 5, '#6a5a5c', 11, 2); dot(x - 4, y - 3, '#1c1620', 9, 12);
+      dot(x - 3, y - 2, '#d8742c', 7, 10); dot(x - 2, y - 1, '#ffb44e', 5, 8); dot(x - 1, y + (f > .5 ? 1 : 0), '#fff0b8', 3, 5);
+      dot(x - 4, y + 2, '#2a2029', 9, 1); dot(x - 1, y - 3, '#2a2029', 1, 12); dot(x + 2, y - 3, '#2a2029', 1, 12);
+      dot(x - 5, y + 9, '#6a5a5c', 11, 2); dot(x - 3, y + 11, '#3a323e', 7, 2); dot(x - 1, y + 13, '#5c505a', 3, 1);
+      depth.stand(H);
       for (let i = 0; i < W * H / 800; i++) { // ceniza
         const x = (hash(i, 1, 70) * W + t * (.2 + i % 3 * .12) + Math.sin(t * .05 + i) * 6) % W, y = (hash(i, 2, 70) * H + t * (.2 + i % 4 * .12)) % H;
         dot(x, y, i % 11 ? ['#4c464c', '#767074', '#383440'][i % 3] : '#e0763a');
       }
     },
-    lamps() { candlelight(this.candles()); },
+    ambient: '126,130,184',
+    haze: '9,12,30',
+    lamps() { const c = this.censer(); candlelight(this.candles()); light.lamp(c.x, c.len + 3, 62, .62); },
+    sun() { const { sy, aw, ax } = this.layout(); return { x: ax, y: Math.round(sy - aw * .42), r: Math.max(8, aw * .27), dark: true, color: '255,140,52', power: .62, open: '210,215,255', beam: '150,170,235', rays: [[-.66, 15, .17], [-.24, 10, .1], [.45, 16, .16]] }; },
   };
 
   /* ---------- Lector: scriptorium. Por las lancetas se ve el cielo de cada capítulo ---------- */
@@ -294,7 +317,7 @@ export function createPlaces(kit) {
     shelf(p, x, top, w, foot) {
       const dim = (c, X, Y) => blend(c, p.wood[0], clamp(.82 - firelight(X, Y, .62) * .85, .08, .8));
       const arch = i => Math.round(Math.pow(Math.abs(i / (w - 1) * 2 - 1), 2.4) * w * .5);
-      for (let i = 0; i < w; i++) for (let y = top + arch(i); y < foot; y++) put(x + i, y, p.wood[0]);
+      for (let i = 0; i < w; i++) for (let y = top + arch(i); y < foot; y++) { light.hole(x + i, y); put(x + i, y, p.wood[0]); }
       const inside = (X, Y) => X >= x && X < x + w && Y > top + arch(X - x) + 1;
       for (let base = foot - 3, row = 0; base > top + 6; base -= 12, row++) {
         for (let i = 0; i < w; i++) for (let j = 0; j < 3; j++) if (inside(x + i, base)) put(x + i, base + j, j === 2 ? p.wood[1] : dim(p.wood[j ? 3 : 4], x + i, base));
@@ -307,10 +330,11 @@ export function createPlaces(kit) {
           bx += bw + (lean ? 4 : 0);
         }
       }
+      light.on(light.WALL);
       for (let i = -2; i < w + 2; i++) { const y = top + arch(clamp(i, 0, w - 1)); for (let j = 1; j < 4; j++) put(x + i, y - j, p.stone[j === 1 ? 2 : j === 3 ? 4 : 5]); }
     },
     desk(p, x, y, dir) { // atril inclinado, con su códice
-      light.caster(x, y, 6, 20);
+      light.caster(x, y, 6, 20); light.stand(y);
       box(x - 1, y - 16, 3, 16, p.wood[2]); box(x, y - 16, 1, 16, p.wood[3]); box(x - 6, y - 2, 13, 3, p.wood[1]); box(x - 6, y - 2, 13, 1, p.wood[3]);
       for (let i = -9; i <= 9; i++) { const Y = y - 18 - i * dir * .4; box(x + i, Y, 1, 3, p.wood[2]); put(x + i, Y, p.wood[4]); if (Math.abs(i) < 8 && i) box(x + i, Y - 2 - (Math.abs(i) > 5 ? 0 : 1), 1, 2, i * dir < 0 ? '#c2ac84' : '#8e7b5e'); }
     },
@@ -321,18 +345,26 @@ export function createPlaces(kit) {
       const { W } = size(), { hy, gy, fx, fy } = g, m = kit.mood(), v = this.window(), s = this.span(), top = Math.round(hy * .34);
       stonework(p, () => true);
       for (let y = v.top - 6; y <= v.foot + 4; y++) for (let x = v.x - s - 4; x <= v.x + s + 4; x++) {
-        if (this.lancet(x, y)) {
-          const f = (y - v.top) / (v.foot - v.top), ridge = v.foot - 10 - fbm(x / 9, 2, 7) * 18, orb = Math.hypot(x - v.x - 1, y - v.top - (v.foot - v.top) * (m.sun ? .6 : .34));
-          let c = tone(m.sky, clamp(.1 + f * .75 + (fbm(x / 14, y / 4, 9) - .5) * .3, 0, 1), x, y, .8);
+        let c, orb;
+        if (this.lancet(x, y, MARGIN)) { // el cielo sigue por detrás del muro
+          light.on(light.FAR);
+          const f = (y - v.top) / (v.foot - v.top), ridge = v.foot - 10 - fbm(x / 9, 2, 7) * 18; orb = Math.hypot(x - v.x - 1, y - v.top - (v.foot - v.top) * (m.sun ? .6 : .34));
+          c = tone(m.sky, clamp(.1 + f * .75 + (fbm(x / 14, y / 4, 9) - .5) * .3, 0, 1), x, y, .8);
           if (orb < 6) c = m.orb; else if (orb < 9 && dither(x, y) > .4) c = m.halo;
           if (y > ridge) c = m.mountain[y > ridge + 6 ? 0 : 1];
           c = blend(c, '#191420', orb < 9 ? .08 : .34);
-          if (orb >= 9 && ((x + y) % 12 === 0 || (x - y + 1200) % 12 === 0)) c = blend(c, '#17121a', .62); // emplomado
           put(x, y, c);
+          light.on(light.WALL);
+        }
+        if (this.lancet(x, y)) {
+          light.on(light.MID);
+          if (orb >= 9 && ((x + y) % 12 === 0 || (x - y + 1200) % 12 === 0)) put(x, y, blend(c, '#17121a', .62)); // emplomado
+          else light.hole(x, y);
+          light.on(light.WALL);
         } else if (this.lancet(x, y, 4)) put(x, y, tone(p.stone, this.lancet(x, y, 1) ? .7 : this.lancet(x, y, 3) ? .3 : .5, x, y, .3));
       }
       box(v.x - s, v.foot + 2, s * 2 + 1, 2, p.stone[5]); box(v.x - s, v.foot + 4, s * 2 + 1, 2, p.stone[1]);
-      for (const b of this.bays()) { light.on(light.WALL, true); this.shelf(p, b.x, top, b.w, gy + 4); light.on(light.WALL); }
+      for (const b of this.bays()) { light.on(light.BACK, true); this.shelf(p, b.x, top, b.w, gy + 4); light.on(light.WALL); }
       // Pilares y nervios de la bóveda
       for (const x of [...this.bays().map(b => b.x > v.x ? b.x - 10 : b.x + b.w + 1), v.x - s - 8]) {
         cathedral.column(x, 9, 0, gy + 7, p, x < fx ? .8 : -.8); cathedral.plinth(x - 2, 13, gy + 3, 5, p, .5); cathedral.plinth(x - 2, 13, top - 7, 3, p, .62);
@@ -347,14 +379,17 @@ export function createPlaces(kit) {
       }
       light.on(light.PROP);
       this.desk(p, Math.round(fx + 66), fy - 1, 1); if (W > 300) this.desk(p, Math.round(W * .2), gy + 8, -1);
-      for (const [x, y, n] of [[fx + 36, fy + 3, 4], [fx + 88, fy + 6, 5], [W * .05, gy + 26, 4]]) for (let i = 0; i < n; i++) { if (!i) light.caster(x + 7, y + 3, 8, n * 4); const bx = Math.round(x + hash(x, i, 8) * 3), by = y - i * 4; framed(bx, by, 13 - i % 2 * 2, 3, BOOKS[(i * 3 + n) % 8], p.base); box(bx + 1, by + 1, 12 - i % 2 * 2, 1, '#a8946e'); }
+      for (const [x, y, n] of [[fx + 36, fy + 3, 4], [fx + 88, fy + 6, 5], [W * .05, gy + 26, 4]]) for (let i = 0; i < n; i++) { light.stand(y); if (!i) light.caster(x + 7, y + 3, 8, n * 4); const bx = Math.round(x + hash(x, i, 8) * 3), by = y - i * 4; framed(bx, by, 13 - i % 2 * 2, 3, BOOKS[(i * 3 + n) % 8], p.base); box(bx + 1, by + 1, 12 - i % 2 * 2, 1, '#a8946e'); }
       const l = this.lamp(), iron = '#4c454a';
+      light.stand(gy + 4);
       line(l.x, 0, l.x, l.y - 9, iron); line(l.x, l.y - 9, l.x - l.w, l.y, iron); line(l.x, l.y - 9, l.x + l.w, l.y, iron); box(l.x - l.w - 1, l.y, l.w * 2 + 3, 3, p.base); box(l.x - l.w, l.y, l.w * 2 + 1, 1, '#665a58');
       tallow(this.candles(), p);
     },
     live(p, t) {
       const { gy } = g, m = kit.mood(), v = this.window(), rgb = hex(m.halo).join(',');
+      depth.on(light.FAR);
       if (m.snow) for (let i = 0; i < 22; i++) { const y = Math.round(v.top + (hash(i, 1, 17) * 90 + t * (.4 + i % 3 * .2)) % (v.foot - v.top)), x = Math.round(v.x + (hash(i, 2, 17) * 2 - 1) * this.span()); if (this.lancet(x, y, -1)) dot(x, y, '#dfe6f0'); }
+      depth.on(light.WALL);
       // Tres haces fríos que cruzan la sala, con el polvo flotando
       for (const d of [-1, 0, 1]) for (let y = v.top + 20; y < gy + 18; y += 2) { const k = (y - v.top) / (gy - v.top); dot(v.x + d * (v.half * 2 + 6) - v.half * .7 - k * k * 34, y, `rgba(${rgb},${.07 * (1 - k * .5)})`, v.half * 1.5, 2); }
       for (let i = 0; i < 26; i++) { const k = (hash(i, 1, 18) + t * (.0006 + i % 4 * .0003)) % 1; dot(v.x + (hash(i, 2, 18) * 2 - 1.2) * v.half * 3 - k * 34 + Math.sin(t * .04 + i) * 4, v.top + 10 + k * (gy - v.top), `rgba(240,226,200,${.12 + .3 * Math.abs(Math.sin(t * .05 + i * 1.7))})`); }
@@ -362,9 +397,12 @@ export function createPlaces(kit) {
       const c = this.cord(), sag = f => c.y + Math.sin(f * Math.PI) * 6;
       for (let x = c.x0; x <= c.x1; x++) dot(x, sag((x - c.x0) / (c.x1 - c.x0)), '#6a5a48');
       for (let i = 0; i < c.n; i++) { const f = (i + .6) / (c.n + .3), x = c.x0 + (c.x1 - c.x0) * f, y = sag(f); for (let j = 0; j < 13; j++) { const q = Math.sin(t * .06 + i * 2) * j / 13 * 1.6; dot(x + q, y + 1 + j, j % 3 === 2 && j < 11 ? '#6e5c44' : '#a08a68', 9); dot(x + q + 8, y + 1 + j, '#c4ab80'); dot(x + q, y + 1 + j, '#7a684e'); } }
-      const l = this.lamp(); burn([[l.x - l.w + 1, l.y, 5], [l.x - 1, l.y, 4], [l.x + l.w - 2, l.y, 5]], t, true);
+      const l = this.lamp(); burn([[l.x - l.w + 1, l.y, 5], [l.x - 1, l.y, 4], [l.x + l.w - 2, l.y, 5]], t, true, gy + 4);
       burn(this.candles(), t);
     },
+    ambient: '158,146,182',
+    near: ['#120a0c', '#2a1716', '#4a2a24', '#7a5036'],
+    sun() { const v = this.window(), m = kit.mood(); return { x: v.x + 1, y: Math.round(v.top + (v.foot - v.top) * (m.sun ? .6 : .34)), r: 11, color: hex(m.halo).join(','), power: .32, open: '255,235,255', rays: [[-.55, 20, .13], [-.15, 12, .07]] }; },
     lamps() { const l = this.lamp(); candlelight(this.candles()); light.lamp(l.x, l.y - 6, 46, .5); },
   };
 
@@ -400,17 +438,18 @@ export function createPlaces(kit) {
         const v = clamp(.24 + firelight(x, y) * .8, 0, 1); box(x, y, 4, 4, p.bone[0]); box(x + 1, y, 2, 3, tone(p.bone, v, x, y, .3)); box(x, y + 1, 4, 1, tone(p.bone, v * .9, x, y, .3)); put(x + 1, y + 1, p.bone[0]);
       }
       for (const c of n.list) for (let y = n.top - 5; y <= n.foot; y++) for (let x = c - n.w - 5; x <= c + n.w + 5; x++) {
-        if (this.inArch(c, x, y)) put(x, y, p.bone[0]);
+        if (this.inArch(c, x, y)) { light.hole(x, y); light.on(light.BACK); put(x, y, p.bone[0]); light.on(light.WALL); }
         else if (this.inArch(c, x, y, 5)) { const a = Math.atan2(y - n.top - n.w, x - c), joint = y < n.top + n.w ? Math.abs((a * 5 + 50) % 1) < .13 : y % 8 === 0; put(x, y, tone(p.stone, clamp((joint ? .12 : .34) + firelight(x, y) * .5 + (noise(x / 2, y / 2, 3) - .5) * .2, 0, 1), x, y, .3)); }
       }
       // Nichos repletos de cráneos; en el del altar, una figura con aureola
+      light.on(light.BACK);
       for (const c of n.list) if (c !== n.x0) for (let y = n.foot - 7, r = 0; y > n.top; y -= 6, r++) for (let x = c - n.w + (r % 2) * 4 - 3; x < c + n.w; x += 8) {
         if (!this.inArch(c, x, y, -1) || !this.inArch(c, x + 6, y, -1) || hash(x, y, 9) < .06) continue;
         this.skull(p, x, y, firelight(x, y) * (.55 + (y - n.top) / (n.foot - n.top) * .5));
       }
       const c = n.x0, tall = Math.round((n.foot - n.top) * .72), head = n.foot - 6 - tall + Math.round(tall * .13);
       for (let a = 0; a < 360; a += 3) for (const [r, q] of [[tall * .19, 2], [tall * .19 + 1, 1]]) put(c + 1 + Math.cos(a / 57.3) * r, head + Math.sin(a / 57.3) * r, p.gold[q]);
-      cathedral.mourner(c, n.foot - 6, tall, p, true); cathedral.plinth(c - n.w, n.w * 2 + 1, n.foot - 6, 7, p, .6);
+      cathedral.mourner(c, n.foot - 6, tall, p, true); light.on(light.WALL); cathedral.plinth(c - n.w, n.w * 2 + 1, n.foot - 6, 7, p, .6);
       // Bóveda, con raíces que se han abierto paso
       for (let x = 0; x < W; x++) { const k = Math.min(...n.list.map(q => Math.abs(x - q))) / (n.w + 7), h = hy * .16 * (.35 + k * k * .8); for (let y = 0; y < h; y++) put(x, y, tone(p.stone, clamp(.1 + (y > h - 2 ? .35 : 0) + (noise(x / 5, y / 2, 12) - .5) * .16, 0, 1), x, y, .3)); }
       for (let i = 0; i < W / 26; i++) { let x = hash(i, 1, 60) * W; const h = hy * (.16 + hash(i, 2, 60) * .34); for (let y = 0; y < h; y++) { x += (hash(i, y >> 1, 61) - .5) * 1.4; put(x, y, '#1a1311'); if (y < h * .5) put(x + 1, y, '#35251d'); } }
@@ -419,24 +458,31 @@ export function createPlaces(kit) {
       // Montones de huesos al pie de los muros
       for (const [x, y, k] of [[W * .03, gy + 15, 9], [W * .97, gy + 14, 9], [fx + 62, fy + 3, 6], [W * .19, gy + 7, 5]]) for (let i = 0; i < k; i++) {
         const X = Math.round(x + (hash(i, x, 3) - .5) * k * 5), Y = Math.round(y - 5 - Math.max(0, 5 - Math.abs(X - x) / 3)), lit = firelight(X, Y) * .8 + .1;
+        light.stand(y);
         if (Math.abs(X - fx + 45) < 40 && X < fx) continue;
         if (i % 3 === 0) { line(X - 4, Y + 6, X + 6, Y + 3, tone(p.bone, .3 + lit * .6, X, Y, 0), 2); } else this.skull(p, X, Y, lit);
       }
       tallow(this.candles(), p);
+      light.stand(gy + 4);
       for (const [x, y] of this.chains()) for (let j = 0; j < y; j++) if (j % 3) put(x + (j % 6 > 3 ? 1 : 0), j, '#3c363c');
     },
     live(p, t) {
       const { W } = size(), { gy, hy } = g, gx = this.grate();
+      depth.on(light.WALL);
       for (let y = 5; y < gy + 14; y += 2) { const k = y / gy; dot(gx - 9 - k * k * 22 - k * 5, y, `rgba(150,180,195,${.075 * (1 - k * .5)})`, 19 + k * 9, 2); }
       for (let i = 0; i < 18; i++) { const k = (hash(i, 1, 18) + t * (.0008 + i % 4 * .0004)) % 1; dot(gx + (hash(i, 2, 18) - .5) * 24 - k * k * 22, 5 + k * gy, `rgba(190,210,220,${.15 + .3 * Math.abs(Math.sin(t * .05 + i))})`); }
       // Faroles que se mecen
+      depth.stand(gy + 4);
       this.chains().forEach(([x, y], i) => { const q = Math.round(Math.sin(t * .05 + i * 2) * 1.4); glow(x + q, y + 4, 13, '255,150,70', .035 + hash(i, t >> 1) * .015); dot(x + q - 3, y, '#0c0a0e', 7, 9); dot(x + q - 2, y + 2, '#c8642a', 5, 5); dot(x + q - 1, y + 3, '#ffd080', 3, 3); dot(x + q, y + 2, '#2c2024', 1, 5); });
       // Brasas que se encienden en alguna cuenca
       const n = this.niches();
+      depth.on(light.BACK);
       for (let i = 0; i < 5; i++) { const k = (t + i * 41) % 150, c = n.list[1 + i % (n.list.length - 1)], x = c - n.w + (i % 2) * 4 - 3 + 8 * (1 + i % 3), r = 1 + i % 2 * 2 + (i % 2 ? 0 : 1), y = n.foot - 7 - 6 * r; if (k > 30 || r % 2 !== i % 2 || !this.inArch(c, x, y, -1) || !this.inArch(c, x + 6, y, -1) || hash(x, y, 9) < .06) continue; const col = k < 3 || k > 27 ? '#6a2418' : '#ff7a3c'; dot(x + 2, y + 3, col); dot(x + 5, y + 3, col); }
       burn(this.candles(), t);
-      for (let b = 0; b < 4; b++) for (let x = 0; x < W; x += 3) { const q = noise((x + t * (.3 + b * .14) * (b % 2 ? -1 : 1)) / 21, b * 7, 15); if (q > .44) { const h = Math.round((q - .44) * 15); dot(x, gy + 5 + b * 7 - h / 2, `rgba(130,140,160,${.05 + (q - .44) * .18})`, 3, h); } }
+      for (let b = 0; b < 4; b++, depth.stand(gy + 5 + b * 7)) for (let x = 0; x < W; x += 3) { const q = noise((x + t * (.3 + b * .14) * (b % 2 ? -1 : 1)) / 21, b * 7, 15); if (q > .44) { const h = Math.round((q - .44) * 15); dot(x, gy + 5 + b * 7 - h / 2, `rgba(130,140,160,${.05 + (q - .44) * .18})`, 3, h); } }
     },
+    ambient: '144,142,190',
+    sun() { return { x: this.grate(), y: 2, r: 11, color: '150,185,215', power: .3, rays: [[-.28, 24, .15]] }; },
     lamps() { candlelight(this.candles()); for (const [x, y] of this.chains()) light.lamp(x, y + 4, 36, .6); },
   };
 
@@ -450,10 +496,11 @@ export function createPlaces(kit) {
     water() { return Math.round(g.gy - 17 * g.u); },
     // Arquerías que se pierden en la niebla: de lejos a cerca
     vaults() { const { W } = size(), { hy } = g, u = clamp(W / 380, .72, 1.1); return [[30 * u, .52, 4 * u, .62, .5], [52 * u, .3, 8 * u, .4, .3], [96 * u, .06, 15 * u, .17, .6]].map(([step, top, w, v, off]) => ({ step, top: hy * top, w, v, off })); },
-    view(p, x, y) {
+    // layers: cuántas arquerías se pintan; only: nada más que la cercana, o null donde deja ver
+    view(p, x, y, layers = 3, only = false) {
       const { W } = size(), c = W * .62, wy = this.water();
       let v = .5 + Math.max(0, 1 - Math.hypot((x - c) / (W * .3), (y - wy * .72) / (wy * .55))) * .55 + (fbm(x / 22, y / 9, 4) - .5) * .16, near = 0;
-      for (const l of this.vaults()) {
+      for (const l of this.vaults().slice(0, layers)) {
         const q = ((x - c + l.step * 40.5) % l.step + l.step) % l.step - l.step / 2, r = l.step / 2 - l.w / 2, d = Math.abs(q), spring = l.top + r;
         const open = d < r && (y > spring || Math.hypot(d, spring - y) < r);
         if (open) continue;
@@ -461,19 +508,25 @@ export function createPlaces(kit) {
         const ring = y < spring ? Math.hypot(d, spring - y) - r : 9;
         if (ring < 2 && d < r + 2 || d >= r && d < r + 1 && y > spring) v += .16; else if (y > spring - 2 && y < spring + 1) v += .12;
       }
+      if (only && near !== .17) return null;
       return near === .17 || near === .4 ? tone(p.stone, clamp(v + (near === .17 ? .02 + firelight(x, y) * .34 : 0), 0, 1), x, y, .4) : tone(p.mist, clamp(v, 0, 1), x, y, .7);
     },
     clusters() { const { W } = size(), { gy, fx, fy } = g; return [[W * .045, gy + 13, 46], [W * .955, gy + 12, 56], [W * .245, gy + 2, 17], [W * .74, gy + 4, 25], [fx + 58, fy + 8, 13]].map(q => q.map(Math.round)); },
     shard(p, x, foot, h, w, lean) {
       if (!(lean > .02 || lean < 0)) light.caster(x, foot, w * 2, h);
+      light.stand(foot);
       for (let j = 0; j < h; j++) { const half = w * Math.min(1, (h - j) / (w * 1.5)); for (let i = -Math.ceil(half); i <= half; i++) { const face = i < -half * .25 ? .78 : i < half * .4 ? .5 : .2; put(x + i + lean * j, foot - j, Math.abs(i) > half - 1 ? (i < 0 ? p.crystal[3] : p.crystal[0]) : tone(p.crystal, clamp(face - .2 + j / h * .22 + (noise(i / 3, j / 7, x) - .5) * .2, 0, 1), i, j, .35)); } }
     },
     paint(p) {
       const { W } = size(), { gy, fx, fy } = g, wy = this.water();
-      for (let y = 0; y < wy; y++) for (let x = 0; x < W; x++) put(x, y, this.view(p, x, y));
-      // Ahogado hasta la cintura: un gigante de piedra
       light.on(light.FAR);
+      for (let y = 0; y < wy + 2; y++) for (let x = 0; x < W; x++) put(x, y, this.view(p, x, y, 2));
+      // Ahogado hasta la cintura: un gigante de piedra
       const sx = Math.round(W * .62), tall = Math.round(wy * .74); cathedral.mourner(sx, wy + Math.round(tall * .3), tall, { stone: p.mist.map((c, i) => blend(c, p.stone[Math.max(0, i - 1)], .55)) }, true);
+      // Los pilares cercanos, delante del gigante
+      light.on(light.WALL);
+      for (let y = 0; y < wy + 2; y++) for (let x = 0; x < W; x++) { const c = Math.abs(x - sx) < tall * .24 && y > wy - tall * .7 ? null : this.view(p, x, y, 3, true); if (c) put(x, y, c); }
+      light.on(light.FLOOR);
       for (let y = wy; y < gy + 9; y++) for (let x = 0; x < W; x++) { // el agua lo repite todo, más oscuro y roto
         const d = y - wy, rip = Math.round((noise(x / 9, y * .9, 6) - .5) * (2 + d * .35)), body = Math.abs(x + rip - sx) < tall * .2 && d < tall * .4;
         let c = blend(body ? p.stone[1] : this.view(p, clamp(x + rip, 0, W - 1), Math.max(0, wy - d * 2)), '#0a1a22', .34 + d * .008);
@@ -482,20 +535,26 @@ export function createPlaces(kit) {
       }
       for (let x = 0; x < W; x++) if (hash(x >> 2, 3, 5) > .4) put(x, wy, p.mist[5]);
       slabs(p, x => gy + 3 + noise(x / 11, 2, 7) * 6);
-      for (let i = 0; i < 9; i++) { const cx = W * hash(i, 5, 80), cy = gy + 13 + hash(i, 6, 80) * 22, r = 6 + hash(i, 7, 80) * 11; if (Math.abs(cx - fx) < 28) continue; for (let y = -2; y <= 2; y++) for (let x = -r; x <= r; x++) if (Math.hypot(x / r, y / 2.4) < 1) put(cx + x, cy + y, y === -2 || Math.hypot(x / r, y / 2.4) > .85 ? '#3c5a5e' : '#13252d'); } // charcos
+      for (let i = 0; i < 9; i++) { const cx = W * hash(i, 5, 80), cy = gy + 13 + hash(i, 6, 80) * 22, r = 6 + hash(i, 7, 80) * 11; if (Math.abs(cx - fx) < 28) continue; light.on(light.FLOOR); for (let y = -2; y <= 2; y++) for (let x = -r; x <= r; x++) if (Math.hypot(x / r, y / 2.4) < 1) put(cx + x, cy + y, y === -2 || Math.hypot(x / r, y / 2.4) > .85 ? '#3c5a5e' : '#13252d'); } // charcos
+      light.on(light.PROP);
       for (const [x, y, rx, ry] of [[W * .02, gy + 17, 14, 9], [W * .98, gy + 17, 14, 10], [W * .74, gy + 7, 10, 5], [W * .245, gy + 5, 8, 4]]) rock(p, Math.round(x), Math.round(y), rx, ry);
       for (const [x, foot, h] of this.clusters()) { const w = Math.max(2.4, h * .1); for (const [dx, k, lean] of [[-1.9, .55, -.3], [2, .62, .28], [-.9, .78, -.12], [1, .86, .1], [0, 1, .02]]) this.shard(p, Math.round(x + dx * w), foot, Math.round(h * k), w * (.6 + k * .4), lean); }
     },
     live(p, t) {
       const { W } = size(), { gy } = g, wy = this.water(), c = W * .62;
-      this.clusters().forEach(([x, foot, h], i) => { const k = .5 + Math.sin(t * .08 + i * 1.9) * .5; glow(x, foot - h * .5, h * .75, '110,225,215', .014 + k * .022); const s = (t + i * 19) % 60; if (s < 8) { const y = foot - h * (.25 + s * .08); dot(x - 1, y, '#f4fffb', 3); dot(x, y - 1, '#f4fffb', 1, 3); } });
+      this.clusters().forEach(([x, foot, h], i) => { depth.stand(foot); const k = .5 + Math.sin(t * .08 + i * 1.9) * .5; glow(x, foot - h * .5, h * .75, '110,225,215', .014 + k * .022); const s = (t + i * 19) % 60; if (s < 8) { const y = foot - h * (.25 + s * .08); dot(x - 1, y, '#f4fffb', 3); dot(x, y - 1, '#f4fffb', 1, 3); } });
+      depth.on(light.WALL);
       for (let i = 0; i < 26; i++) { const f = hash(i, 1, 30), x = (hash(i, 2, 30) * W + t * (.06 + f * .1)) % W; if ((t + i * 9) % 44 < 26) dot(x, wy + 2 + f * (gy - wy), 'rgba(140,205,200,.22)', 4 + f * 9); }
       // Gotas que caen de la bóveda y abren ondas
       [[.4, 70], [.76, 95], [.13, 83]].forEach(([f, every], i) => { const k = (t + i * 31) % every, x = Math.round(W * f), y = wy + 6 + i * 3; if (k < 12) dot(x, k / 12 * y, '#a8dcd8', 1, 3); else if (k < 28) { const r = (k - 12) * .9, a = .5 - (k - 12) * .03; dot(x - r, y, `rgba(170,225,220,${a})`, r * .7); dot(x + r * .4, y, `rgba(170,225,220,${a})`, r * .7); dot(x - r * .5, y - 1, `rgba(170,225,220,${a * .7})`, r); dot(x - r * .5, y + 1, `rgba(170,225,220,${a * .7})`, r); } });
       for (let i = 0; i < 20; i++) { const life = (t * (.24 + i % 3 * .1) + i * 17) % 110; dot(hash(i, 3, 22) * W + Math.sin(life * .07 + i) * 6, gy + 6 - life * (gy / 120), `rgba(150,230,222,${Math.sin(life / 110 * Math.PI) * .6})`); }
       for (let b = 0; b < 2; b++) for (let x = 0; x < W; x += 3) { const q = noise((x + t * (.2 + b * .1)) / 26, b * 7, 15); if (q > .45) dot(x, wy - 4 + b * 9, `rgba(150,190,190,${(q - .45) * .22})`, 3, 4); }
+      depth.on(light.FAR);
       const eye = .5 + Math.sin(t * .04) * .5; glow(c + 2, wy * .4, 14, '130,230,220', .012 * eye);
     },
+    ambient: '150,168,196',
+    glow: '96,226,216',
+    sun() { const { W } = size(); return { x: Math.round(W * .62), y: Math.round(this.water() * .36), r: 20, color: '120,200,205', power: .26, open: '200,240,245', rays: [[-.5, 20, .1], [.4, 20, .1]] }; },
     // Los cristales laten al mismo paso que su resplandor
     lamps() { this.clusters().forEach(([x, foot, h], i) => light.lamp(x, foot - h * .3, 18 + h * .9, .6, t => .55 + Math.round((.5 + Math.sin(t * .08 + i * 1.9) * .5) * 4) / 4 * .45)); },
   };
@@ -542,7 +601,7 @@ export function createPlaces(kit) {
       const q = this.throne();
       light.on(light.FLOOR);
       for (let i = 0; i <= 200; i++) { const k = i / 200, X = fx + 20 + (q.x - fx - 20) * k, Y = fy + 11 + (q.y + 7 - fy - 11) * k, h = 9 - k * 3; for (let j = -h; j <= h; j++) if (fbm(X / 5, (Y + j) / 3, 45) < .6) put(X + j * .7, Y + j, tone(Math.abs(j) > h - 2 ? ['#2c1c12', '#5a3c1e', '#8e6530', '#b98434'] : ['#1c0a0e', '#380f16', '#5a1a1e', '#82302a'], clamp(.12 + firelight(X, Y, .4) * .9 + (noise(X / 3, Y / 2, 4) - .5) * .2, 0, 1), X, Y + j, .4)); }
-      light.on(light.PROP);
+      light.on(light.PROP); light.stand(q.y + 4);
       for (let i = 0; i < 3; i++) cathedral.plinth(q.x - 17 - i * 4, 35 + i * 8, q.y - 4 + i * 4, 4, p, .72);
       // Trono vacío de respaldo alto y redondeado
       const th = Math.round(clamp(hy * .72, 40, 58)), foot = q.y - 4;
@@ -552,17 +611,24 @@ export function createPlaces(kit) {
       for (const [x, y, rx, ry] of [[W * .33, gy + 8, 10, 6], [W * .02, gy + 20, 13, 9], [fx + 52, fy - 2, 9, 5], [W * .99, gy + 22, 12, 9]]) rock(p, Math.round(x), Math.round(y), rx, ry);
       cathedral.greatsword(Math.round(fx + 70), fy + 6, 34, .12, p, true);
       tallow(this.candles(), p);
+      light.on(light.WALL);
       for (const [x, y, w] of this.drapes()) box(x - 2, y - 2, w + 4, 2, p.gold[1]);
     },
     live(p, t) {
       const { W, H } = size(), { hy, gy, sunX } = g;
+      depth.on(light.FAR);
       for (let i = 0; i < 24; i++) { const f = hash(i, 1, 30), y = hy + 7 + f * (gy - hy - 18), x = W * .36 + (hash(i, 2, 30) * W * .4 + t * (.12 + f * .2)) % (W * .4); if (!this.broken(x, y) && (t + i * 7) % 30 < 18) dot(x, y, 'rgba(230,180,110,.28)', 3 + f * 6); }
       for (let i = 0; i < 7; i++) if ((t + i * 4) % 12 < 7) { const f = hash(i, 3, 30); dot(sunX - 6 - f * 6 + hash(i, t >> 3, 31) * (12 + f * 12), hy + 5 + f * (gy - hy - 18), '#f0d898', 3 + f * 4); }
+      depth.on(light.WALL);
       for (const [x, y, w, h] of this.drapes()) banner(x, y, w, h, [p.blood[0], p.blood[1], p.gold[0]], t * .8, .6);
+      depth.on(light.FAR);
       for (let i = 0; i < 3; i++) { const x = W * .3 + (hash(i, 5, 30) * W * .5 + t * (.3 + i * .11)) % (W * .5), y = hy * (.3 + i * .16) + Math.sin(t * .06 + i * 2) * 5; if (!this.broken(x, y)) bird(x, y, 3 + i % 2, '#140e14', Math.sin(t * .4 + i * 2) * (Math.sin(t * .05 + i) > 0 ? 1 : .2)); }
       burn(this.candles(), t);
+      depth.stand(H);
       for (let i = 0; i < W * H / 1100; i++) { const x = (hash(i, 1, 70) * W + t * (.35 + i % 3 * .16) + Math.sin(t * .05 + i) * 6) % W, y = (hash(i, 2, 70) * H + H * 9 - t * (i % 7 ? -.24 : .3)) % H; dot(x, y, i % 7 ? ['#5c4a44', '#80685a', '#3e3236'][i % 3] : '#e0863a'); }
     },
+    ambient: '172,150,176',
+    sun() { return { x: g.sunX, y: g.hy - 3, r: 12, color: '255,196,110', power: .5, open: '255,240,215', rays: [] }; },
     lamps() { candlelight(this.candles()); },
   };
 
@@ -600,6 +666,7 @@ export function createPlaces(kit) {
           put(x, y, y < line2 ? tone(p.snow, clamp(v + .1, 0, 1), x, y, .5) : tone(p.mountain, clamp(v - d / (hy * 2), 0, 1), x, y, .7));
         }
       }
+      light.on(light.MID);
       for (let x = 0; x < W; x++) { const top = this.slope(x) + (noise(x / 13, 4, 6) - .5) * 5, tread = 10 * Math.max(.7, g.u); for (let y = Math.floor(top); y < gy + 8; y++) { const level = y + Math.sin(x / 17) * 2 - Math.abs(x - W / 2) * .05, f = ((level % tread) + tread) % tread; put(x, y, f < 2 ? tone(p.rock, .3 + hash(x >> 2, Math.floor(level / tread), 4) * .4, x, y, .3) : tone(p.leaf, clamp(.36 + (noise(x / 5, y / 3, 5) - .5) * .6 + (y - top < 2 ? .4 : 0), 0, 1), x, y, .5)); } }
       const path = this.path(); for (let i = 1; i < path.length; i++) line(...path[i - 1], ...path[i], '#5c4a3e', 2);
       // Ermita de adobe con espadaña
@@ -618,26 +685,32 @@ export function createPlaces(kit) {
         put(x, y, tone(p.stone, clamp(joint ? .04 : .3 + hash(col, row, 5) * .16 + (fy2 > 6 ? .18 : 0) + firelight(x, y) * .4 + (noise(x / 3, y / 3, 6) - .5) * .25, 0, 1), x, y, .3));
       }
       light.on(light.PROP);
-      for (let i = 0; i < 11; i++) { const x = Math.round(W * hash(i, 1, 44)), y = Math.round(gy + 9 + hash(i, 2, 44) * 14); if (Math.abs(x - fx + 22) < 66) continue; for (let k = -5; k <= 5; k++) line(x + k * .4, y, x + k * 1.3, y - 10 + Math.abs(k), p.grass[k % 2 ? 3 : 2]); }
-      const ax = Math.round(fx + 66); [[9, 5], [7, 4], [5, 4], [3, 3]].reduce((y, [rx, ry]) => { rock(p, ax, y, rx, ry); return y - ry; }, Math.round(fy + 3));
-      const l = this.line(); for (const [x, y] of [[l.x0, l.y0], [l.x1, l.y1]]) framed(x - 1, y - 2, 2, l.foot - y + 2, p.bark[2], p.bark[0]);
+      for (let i = 0; i < 11; i++) { const x = Math.round(W * hash(i, 1, 44)), y = Math.round(gy + 9 + hash(i, 2, 44) * 14); if (Math.abs(x - fx + 22) < 66) continue; light.stand(y); for (let k = -5; k <= 5; k++) line(x + k * .4, y, x + k * 1.3, y - 10 + Math.abs(k), p.grass[k % 2 ? 3 : 2]); }
+      const ax = Math.round(fx + 66); [[9, 5], [7, 4], [5, 4], [3, 3]].reduce((y, [rx, ry]) => { rock(p, ax, y, rx, ry, Math.round(fy + 3)); return y - ry; }, Math.round(fy + 3));
+      const l = this.line(); light.stand(l.foot); for (const [x, y] of [[l.x0, l.y0], [l.x1, l.y1]]) framed(x - 1, y - 2, 2, l.foot - y + 2, p.bark[2], p.bark[0]);
       edges(p, false); tallow(this.candles(), p);
     },
     live(p, t) {
       const { hy } = g, { W } = size(), { x0, y0, x1, y1 } = this.line(), path = this.path(), c = this.chapel();
+      depth.on(light.WALL);
       // Los fieles suben despacio, cada uno con su vela
       for (let i = 0; i < 20; i++) { const k = (i / 20 + t * .0006) % 1 * (path.length - 1), a = path[Math.floor(k)], b = path[Math.min(path.length - 1, Math.floor(k) + 1)], f = k % 1, x = a[0] + (b[0] - a[0]) * f, y = a[1] + (b[1] - a[1]) * f; dot(x, y - 4, '#0f0c12', 2, 5); glow(x + 1, y - 5, 3, '255,180,90', .1); dot(x + 1, y - 5, hash(i, t >> 2) > .3 ? '#ffd98a' : '#f0a050'); }
       glow(c.x - 6 * c.s, c.y - 5, 12, '255,170,80', .05);
       const bell = Math.round(Math.sin(t * .13) * 1.4); for (const i of [-4, 2]) { const x = c.x - Math.round(17 * c.s / 2) + 4 + i, y = c.y - 39 * c.s * .66; dot(x + bell * .5, y + 1, p.gold[2], 2, 3); dot(x - 1 + bell, y + 4, p.gold[1], 4); }
+      depth.on(light.FAR);
       const a = t * .025, cx = W * .5 + Math.cos(a) * W * .22, cy = hy * .22 + Math.sin(a * 2) * hy * .08, tilt = Math.sin(t * .11) > .75 ? Math.sin(t * .9) : .35;
       bird(cx, cy, 7, '#14121c', tilt); dot(cx - 4, cy + 1 - Math.round(tilt * 2), '#14121c', 9);
-      // Banderines gastados
+      // Banderines gastados, entre los dos postes
+      depth.stand(this.line().foot);
       const COLORS = ['#8c2c30', '#a87c34', '#3c5e46', '#34506c', '#6c3a58', '#a05a34'], n = Math.round((x1 - x0) / 10), sag = hy * .3 + Math.sin(t * .07) * 1.2, at = f => y0 + (y1 - y0) * f + Math.sin(f * Math.PI) * sag;
       for (let x = x0; x <= x1; x++) dot(x, at((x - x0) / (x1 - x0)), '#231a1c');
       for (let i = 0; i < n; i++) { if (hash(i, 7, 7) < .12) continue; const f = (i + .5) / n, x = x0 + (x1 - x0) * f, y = at(f) + 1, sway = Math.sin(t * .2 + i * .8) * 1.4; for (let j = 0; j < 8; j++) for (let q = 0; q < 6; q++) if (j < 5 || hash(q, j, i) > .45) dot(x - 3 + q + sway * j / 8, y + j, q === 0 ? '#231a1c' : COLORS[i % 6]); }
-      burn(this.candles(), t);
+      burn(this.candles(), t, false, undefined, true);
       for (let i = 0; i < 14; i++) { const life = (t * (.2 + i % 3 * .08) + i * 17) % 100; dot(hash(i, 3, 22) * W + Math.sin(life * .07 + i) * 8, g.gy + 14 - life, `rgba(255,205,120,${Math.sin(life / 100 * Math.PI) * .55})`); }
     },
+    ambient: '172,164,200',
+    dry: true,
+    sun() { return { x: g.sunX, y: g.hy - 3, r: 12, color: '255,196,110', power: .5, open: '255,240,215', rays: [] }; },
     lamps() { candlelight(this.candles()); },
   };
 

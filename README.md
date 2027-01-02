@@ -75,6 +75,8 @@ npm run dev
 | `src/epub.js` | Lector de EPUB |
 | `src/scene.js` | Hoguera, piezas comunes del paisaje y reloj de la escena |
 | `src/light.js` | Luz de la hoguera, las velas y los cristales, y las sombras que dejan |
+| `src/depth.js` | Capas de la escena y cámara 2.5D: cada plano se mueve según su distancia |
+| `src/atmosphere.js` | Luz suave, resplandor, rayos y primer plano desenfocado |
 | `src/stage.js` | Phaser: el fondo como textura y el personaje encima |
 | `src/places.js` | El lugar de cada personaje |
 | `src/reader.js` | Qué hace el personaje en cada momento |

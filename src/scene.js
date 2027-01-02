@@ -1,6 +1,8 @@
 import { createReader, TICK } from './reader.js';
 import { createPlaces } from './places.js';
 import { createLight } from './light.js';
+import { createDepth, LEDGE, MARGIN } from './depth.js';
+import { createAtmosphere } from './atmosphere.js';
 
 /* Escenario pixel art: el fondo y la hoguera se dibujan aquí, por código, y stage.js los pone en pantalla
    con Phaser junto al personaje. Mientras Phaser carga, o si no puede, se ve directamente este lienzo.
@@ -59,14 +61,15 @@ export const Scene = (() => {
 
   const light = createLight({ dither, hash });
 
-  let element, canvas, ctx, back, image, W = 0, H = 0, scale = 1, g = {};
+  let element, canvas, ctx, view, image, W = 0, H = 0, whole = 0, scale = 1, g = {}; // W: ancho de lo pintado, con su margen a cada lado
   let name = NAMES[0], seed = 1, timer = null, t = 1;
+  const depth = createDepth(light, g);
   const still = matchMedia('(prefers-reduced-motion: reduce)');
 
   function put(x, y, color) {
     x = Math.round(x); y = Math.round(y);
     if (x < 0 || y < 0 || x >= W || y >= H) return;
-    light.pixel(y * W + x, color);
+    if (light.recording) return light.pixel(y * W + x, color);
     const c = parse(color), i = (y * W + x) * 4, d = image.data;
     d[i] = c[0]; d[i + 1] = c[1]; d[i + 2] = c[2]; d[i + 3] = 255;
   }
@@ -149,7 +152,6 @@ export const Scene = (() => {
         let color;
         if (d < 1) color = tone(p.dirt, clamp(near * .95 + (noise(x / 7, y / 1.3, seed + 42) - .5) * .5, 0, 1), x, y, .5);
         else color = tone(p.grass, clamp(.12 + near * .55 + (fbm(x / 3, y / 2, seed + 43) - .5) * .8, 0, 1), x, y, .7);
-        if (dither(x, y) < (fade - .72) * 3.4) color = p.base;
         put(x, y, color);
       }
     }
@@ -163,9 +165,10 @@ export const Scene = (() => {
     light.on(light.PROP);
   }
 
-  function rock(p, cx, cy, rx, ry) {
+  function rock(p, cx, cy, rx, ry, foot = cy) {
     const toFire = cx < g.fx ? 1 : -1;
     light.caster(cx, cy, rx, ry);
+    light.stand(foot);
     for (let y = -ry; y <= 1; y++) for (let x = -rx; x <= rx; x++) {
       const d = Math.pow(Math.abs(x) / rx, 2.4) + Math.pow(Math.abs(y) / ry, 2.2) + (noise((x + cx) / 4, y / 4, seed + 60) - .5) * .3;
       if (d > 1) continue;
@@ -202,24 +205,39 @@ export const Scene = (() => {
     [-16, -10, -3, 4, 11, 17].forEach((x, i) => rock(ramp, fx + x, fy + (i === 0 || i === 5 ? 3 : 6), 4, 4));
   }
 
+  // El suelo termina en un borde de sillares: un canto con luz y la cara en sombra
+  function ledge(p) {
+    const ramp = p.stone || p.rock, top = H - LEDGE;
+    light.on(light.PROP);
+    light.stand(H - 4);
+    for (let x = 0; x < W; x++) {
+      const cell = Math.floor((x + 7) / 23), k = (x + 7) % 23, chip = hash(cell, 1, 81) > .6 && k < 5 ? 1 : 0;
+      for (let y = top + chip; y < H; y++) {
+        const d = y - top, joint = k === 0 && d > 1;
+        const v = d < 2 ? .5 + hash(cell, 2, 81) * .14 : d > 9 ? .05 : .2 + hash(cell, 3, 81) * .1 - d * .012 + (noise(x / 4, y / 3, 82) - .5) * .18;
+        put(x, y, tone(ramp, joint ? .04 : clamp(v, 0, 1), x, y, .3));
+      }
+    }
+  }
+
   function render() {
     const p = place.palette;
-    image = ctx.createImageData(W, H);
+    view = ctx.createImageData(W - MARGIN * 2, H);
     g.hy = Math.round(H * .46);
-    g.gy = Math.round(H - Math.max(32, H * .27));
+    g.gy = Math.round(H - Math.max(42, H * .31));
     g.u = (g.gy - g.hy) / 52;
     g.sunX = Math.round(W * (place.sunAt || .58));
     g.fx = Math.round(W / 2 + 17);
-    g.fy = Math.round(g.gy + (H - g.gy) * .42);
+    g.fy = Math.round(g.gy + (H - g.gy - LEDGE) * .58);
 
     // No reciben luz el cielo ni lo que se ve a lo lejos
     light.begin(W, H, g, p, [p.sky, p.cloud, p.mountain, p.hill, p.mist, p.sea, p.snow, p.crystal, ...Object.values(PALETTES).flatMap(m => [m.sky, m.mountain])]);
     place.paint(p);
+    ledge(p);
     place.lamps();
-    light.on(light.FAR);
+    light.on(light.STILL);
     campfire(p);
-    light.end(image);
-    back = image;
+    light.end();
     // Las piedras de delante van en su propia capa, por encima del fuego.
     image = ctx.createImageData(W, H);
     frontStones(p);
@@ -227,10 +245,11 @@ export const Scene = (() => {
     g.front.width = W; g.front.height = H;
     g.front.getContext('2d').putImageData(image, 0, 0);
     document.body.style.backgroundColor = p.base;
+    air.dress(place, p);
   }
 
   /* ---------- Animación ---------- */
-  const dot = (x, y, color, w = 1, h = 1) => { ctx.fillStyle = color; ctx.fillRect(Math.round(x), Math.round(y), w, h); };
+  const dot = (x, y, color, w = 1, h = 1) => { ctx.fillStyle = color; ctx.fillRect(Math.round(x) - MARGIN + depth.slide, Math.round(y), w, h); };
 
   function flames() {
     // Al avivar el fuego la llama crece y poco a poco vuelve a su tamaño
@@ -251,20 +270,66 @@ export const Scene = (() => {
     }
   }
 
-  const places = createPlaces({ put, dot, tone, noise, fbm, hash, dither, clamp, smooth, foliage, rock, hill, sky, mountains, ground, light, g, size: () => ({ W, H, seed }), mood: () => PALETTES[name] });
+  // El fuego en el suelo mojado: una estela rota por las juntas de las losas
+  function mirror() {
+    const { fx, fy } = g, from = fy + 9, rows = H - LEDGE - from;
+    for (let d = 0; d < rows; d++) {
+      const w = 19 - d * .9 + Math.sin(t * .5 + d * 1.7) * 2;
+      for (let x = -Math.round(w); x <= w; x++) {
+        if (noise((x + 50) / 5, d * .9 + t * .05, 84) < .36 + Math.abs(x) / 50) continue;
+        dot(fx + x, from + d, `rgba(255,${196 - Math.abs(x) * 6},80,${.72 * (1 - d / (rows + 5))})`);
+      }
+    }
+  }
+
+  const places = createPlaces({ put, dot, tone, noise, fbm, hash, dither, clamp, smooth, foliage, rock, hill, sky, mountains, ground, light, depth, g, size: () => ({ W, H, seed }), mood: () => PALETTES[name] });
   let place = places.lector; // cada personaje tiene el suyo
   let who = 'lector', reader = null, stage = null; // los dos últimos llegan con Phaser
 
+  // La luz cambia con cada paso; al mover la cámara basta con volver a montar las capas
+  const feet = () => ({ x: g.fx - 58, foot: g.fy + 7 });
   function draw() {
-    const p = place.palette, { fx, fy } = g;
-    const frame = reader?.frame(t), x = fx - 58, foot = fy + 7;
-    light.shade(back, t, reader ? reader.boost(t) : 0, stage?.shape(frame, x, foot));
-    ctx.putImageData(back, 0, 0);
+    const { x, foot } = feet();
+    light.shade(t, reader ? reader.boost(t) : 0, stage?.shape(reader.frame(t), x, foot));
+    show();
+  }
+  function show() {
+    const p = place.palette, { x, foot } = feet();
+    depth.look(camera);
+    depth.compose(view, W, H);
+    ctx.putImageData(view, 0, 0);
     place.live(p, t);
+    depth.stand(g.fy);
     flames();
-    ctx.drawImage(g.front, 0, 0);
+    if (!place.dry) mirror();
+    ctx.drawImage(g.front, -MARGIN, 0);
+    stage?.draw(reader.frame(t), x - MARGIN + depth.foot(foot), foot);
+    air.frame(t, camera, reader ? reader.boost(t) : 0);
+  }
 
-    stage?.draw(frame, x, foot);
+  /* ---------- Cámara ---------- */
+  // Sigue al ratón; sin él (o si se queda quieto) se mece muy despacio. Con movimiento reducido no se mueve.
+  const DRIFT = 200, IDLE = 40; // pasos que dura un vaivén y los que espera al ratón
+  let air = null, camera = 0, aim = 0, pointed = -Infinity, moving = 0;
+  const active = () => W && !document.hidden && !still.matches && !element.hidden;
+  function follow() {
+    moving = 0;
+    if (!active()) return;
+    const before = Math.round(camera * MARGIN * 2);
+    camera += (aim - camera) * .09;
+    if (Math.round(camera * MARGIN * 2) !== before) show();
+    if (Math.abs(aim - camera) > .01) moving = requestAnimationFrame(follow);
+  }
+  function point(e) {
+    if (e.pointerType !== 'mouse') return;
+    aim = clamp(e.clientX / innerWidth * 2 - 1, -1, 1);
+    pointed = t;
+    moving ||= requestAnimationFrame(follow);
+  }
+  function drift() {
+    if (t - pointed < IDLE) return;
+    aim = Math.sin(t / DRIFT * Math.PI * 2) * .7;
+    camera += clamp((aim - camera) * .2, -.03, .03);
   }
 
   return {
@@ -286,7 +351,10 @@ export const Scene = (() => {
       canvas = document.createElement('canvas');
       ctx = canvas.getContext('2d');
       element.append(canvas);
-      timer ||= setInterval(() => { if (W && !document.hidden && !still.matches && !element.hidden) { t++; reader?.tick(t); draw(); } }, TICK);
+      air = createAtmosphere({ element, hash, g, light, depth });
+      addEventListener('pointermove', point, { passive: true });
+      still.addEventListener('change', () => { camera = aim = 0; if (W) draw(); });
+      timer ||= setInterval(() => { if (active()) { t++; reader?.tick(t); drift(); draw(); } }, TICK);
     },
     // Phaser pesa más que el resto de la aplicación: se carga aparte, con la biblioteca ya a la vista.
     async start() {
@@ -299,7 +367,7 @@ export const Scene = (() => {
           stage = next;
           stage.character(who);
           canvas.remove();
-          stage.resize(W, H, scale); // por si la ventana cambió mientras cargaba
+          stage.resize(W - MARGIN * 2, H, scale); // por si la ventana cambió mientras cargaba
           render();
           draw();
         },
@@ -308,13 +376,14 @@ export const Scene = (() => {
     // Tamaño en píxeles de pantalla; el dibujo usa píxeles de 2, 3, 4… de lado.
     fit(width, height) {
       const next = Math.max(2, Math.round(Math.min(height / 165, width / 190)));
-      const w = Math.ceil(width / next), h = Math.max(60, Math.ceil(height / next));
-      if (w === W && h === H && next === scale) return;
-      W = w; H = h; scale = next;
-      if (stage) stage.resize(W, H, scale);
-      else { canvas.width = W; canvas.height = H; }
-      canvas.style.width = W * scale + 'px';
+      const w = Math.ceil(width / next), h = Math.max(60, Math.ceil(height / next)), all = Math.max(h, Math.ceil(innerHeight / next));
+      if (w + MARGIN * 2 === W && h === H && all === whole && next === scale) return;
+      whole = all; W = w + MARGIN * 2; H = h; scale = next;
+      if (stage) stage.resize(w, H, scale);
+      else { canvas.width = w; canvas.height = H; }
+      canvas.style.width = w * scale + 'px';
       canvas.style.height = H * scale + 'px';
+      air.resize(w, H, whole, scale);
       render();
       draw();
     },
