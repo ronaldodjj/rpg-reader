@@ -1,7 +1,7 @@
 /* El lugar de cada personaje. paint dibuja lo fijo, de atrás hacia delante; live, lo que se mueve en cada paso.
    Las piezas comunes (cielo, montañas, suelo…) las presta scene.js; mood() da el cielo del capítulo. Rampas de color: de oscuro a claro. */
 export function createPlaces(kit) {
-  const { put, dot, tone, noise, fbm, hash, dither, clamp, smooth, foliage, rock, hill, sky, mountains, ground, g, size } = kit;
+  const { put, dot, tone, noise, fbm, hash, dither, clamp, smooth, foliage, rock, hill, sky, mountains, ground, light, g, size } = kit;
   const TAU = Math.PI * 2;
 
   /* ---------- Piezas ---------- */
@@ -64,18 +64,20 @@ export function createPlaces(kit) {
   }
   // Suelo de losas en fuga, iluminado por la hoguera
   function slabs(p, topAt = () => g.gy + 5) {
+    light.on(light.FLOOR);
     const { W, H } = size(), { gy, fx, fy } = g;
     for (let y = gy + 3; y < H; y++) for (let x = 0; x < W; x++) {
       if (y < topAt(x)) continue;
       const k = (y - gy + 9) / (H - gy), u2 = (x - fx) / k, row = Math.floor(Math.log(k) * 5.2), fr = Math.log(k) * 5.2 - row;
       const joint = fr < .12 || Math.abs(((u2 / 26 + (row & 1) * .5) % 1 + 1) % 1) < .035 / k;
-      const light = 1 - Math.hypot((x - fx) / Math.min(W * .55, 150), (y - fy) / ((H - gy) * .95));
+      const near = 1 - Math.hypot((x - fx) / Math.min(W * .55, 150), (y - fy) / ((H - gy) * .95));
       const slab = hash(Math.floor(u2 / 26 + (row & 1) * .5), row, 31);
-      let v = .1 + Math.max(0, light) * .92 + (slab - .5) * .14 + (fbm(x / 6, y / 2, 33) - .5) * .3 - (joint ? .2 : 0);
+      let v = .1 + Math.max(0, near) * .92 + (slab - .5) * .14 + (fbm(x / 6, y / 2, 33) - .5) * .3 - (joint ? .2 : 0);
       let color = tone(p.dirt, clamp(v, 0, 1), x, y, .35);
       if (dither(x, y) < ((y - gy) / (H - gy) - .74) * 3.6) color = p.base;
       put(x, y, color);
     }
+    light.on(light.PROP);
   }
   // Velas: la cera es fija y la llama va en cada paso. Cada una es [x, pie, alto]
   function tallow(list, p) {
@@ -88,6 +90,16 @@ export function createPlaces(kit) {
       if (wax) dot(x, y - h, '#b89c78', 2, h);
       dot(x, y - h - 2, '#f0883a', 2, 2); dot(x + (f > .5 ? 1 : 0), y - h - (f > .3 ? 4 : 3), '#ffd98a', 1, 2);
     }
+  }
+
+  // Las velas que están juntas alumbran como una sola
+  function candlelight(list, r = 26, power = .46) {
+    const groups = [];
+    for (const [x, y, h] of list) {
+      const near = groups.find(q => Math.abs(q.x / q.n - x) < 12 && Math.abs(q.y / q.n - y + h) < 12);
+      if (near) { near.x += x; near.y += y - h; near.n++; } else groups.push({ x, y: y - h, n: 1 });
+    }
+    for (const { x, y, n } of groups) light.lamp(x / n + 1, y / n - 2, r + n * 2, power + n * .03);
   }
 
   /* ---------- Caballero: catedral derruida, con el eclipse en el rosetón ---------- */
@@ -144,6 +156,7 @@ export function createPlaces(kit) {
       }
     },
     greatsword(x, y, h, lean, p, tied) {
+      light.caster(x, y, 3, h);
       const at = d => [x + lean * d, y - d], guard = Math.round(h * .7);
       for (let d = 0; d < h; d++) {
         const [X, Y] = at(d);
@@ -249,6 +262,7 @@ export function createPlaces(kit) {
         dot(x, y, i % 11 ? ['#4c464c', '#767074', '#383440'][i % 3] : '#e0763a');
       }
     },
+    lamps() { candlelight(this.candles()); },
   };
 
   /* ---------- Lector: scriptorium. Por las lancetas se ve el cielo de cada capítulo ---------- */
@@ -296,6 +310,7 @@ export function createPlaces(kit) {
       for (let i = -2; i < w + 2; i++) { const y = top + arch(clamp(i, 0, w - 1)); for (let j = 1; j < 4; j++) put(x + i, y - j, p.stone[j === 1 ? 2 : j === 3 ? 4 : 5]); }
     },
     desk(p, x, y, dir) { // atril inclinado, con su códice
+      light.caster(x, y, 6, 20);
       box(x - 1, y - 16, 3, 16, p.wood[2]); box(x, y - 16, 1, 16, p.wood[3]); box(x - 6, y - 2, 13, 3, p.wood[1]); box(x - 6, y - 2, 13, 1, p.wood[3]);
       for (let i = -9; i <= 9; i++) { const Y = y - 18 - i * dir * .4; box(x + i, Y, 1, 3, p.wood[2]); put(x + i, Y, p.wood[4]); if (Math.abs(i) < 8 && i) box(x + i, Y - 2 - (Math.abs(i) > 5 ? 0 : 1), 1, 2, i * dir < 0 ? '#c2ac84' : '#8e7b5e'); }
     },
@@ -317,7 +332,7 @@ export function createPlaces(kit) {
         } else if (this.lancet(x, y, 4)) put(x, y, tone(p.stone, this.lancet(x, y, 1) ? .7 : this.lancet(x, y, 3) ? .3 : .5, x, y, .3));
       }
       box(v.x - s, v.foot + 2, s * 2 + 1, 2, p.stone[5]); box(v.x - s, v.foot + 4, s * 2 + 1, 2, p.stone[1]);
-      for (const b of this.bays()) { this.shelf(p, b.x, top, b.w, gy + 4); }
+      for (const b of this.bays()) { light.on(light.WALL, true); this.shelf(p, b.x, top, b.w, gy + 4); light.on(light.WALL); }
       // Pilares y nervios de la bóveda
       for (const x of [...this.bays().map(b => b.x > v.x ? b.x - 10 : b.x + b.w + 1), v.x - s - 8]) {
         cathedral.column(x, 9, 0, gy + 7, p, x < fx ? .8 : -.8); cathedral.plinth(x - 2, 13, gy + 3, 5, p, .5); cathedral.plinth(x - 2, 13, top - 7, 3, p, .62);
@@ -325,12 +340,14 @@ export function createPlaces(kit) {
       }
       slabs(p);
       // Alfombra raída
+      light.on(light.FLOOR);
       for (let y = -8; y <= 8; y++) for (let x = -78; x <= 60; x++) {
         const X = fx + x + y, Y = fy + 6 + y, e = Math.abs(y) > 6 || x < -74 || x > 56, worn = fbm(X / 7, Y / 4, 45);
         if (worn < .62 && !((x < -76 || x > 58) && Y % 2)) put(X, Y, tone(e ? ['#241812', '#4a3420', '#7a5a30', '#a47e42'] : ['#16090d', '#2c1015', '#48191d', '#6c2a26'], clamp(firelight(X, Y, .34) * .9 + (Math.abs((x + 400) % 14 - 7) + Math.abs(y) < 5 ? .18 : 0) + (noise(X / 3, Y / 2, 46) - .5) * .2, 0, 1), X, Y, .5));
       }
+      light.on(light.PROP);
       this.desk(p, Math.round(fx + 66), fy - 1, 1); if (W > 300) this.desk(p, Math.round(W * .2), gy + 8, -1);
-      for (const [x, y, n] of [[fx + 36, fy + 3, 4], [fx + 88, fy + 6, 5], [W * .05, gy + 26, 4]]) for (let i = 0; i < n; i++) { const bx = Math.round(x + hash(x, i, 8) * 3), by = y - i * 4; framed(bx, by, 13 - i % 2 * 2, 3, BOOKS[(i * 3 + n) % 8], p.base); box(bx + 1, by + 1, 12 - i % 2 * 2, 1, '#a8946e'); }
+      for (const [x, y, n] of [[fx + 36, fy + 3, 4], [fx + 88, fy + 6, 5], [W * .05, gy + 26, 4]]) for (let i = 0; i < n; i++) { if (!i) light.caster(x + 7, y + 3, 8, n * 4); const bx = Math.round(x + hash(x, i, 8) * 3), by = y - i * 4; framed(bx, by, 13 - i % 2 * 2, 3, BOOKS[(i * 3 + n) % 8], p.base); box(bx + 1, by + 1, 12 - i % 2 * 2, 1, '#a8946e'); }
       const l = this.lamp(), iron = '#4c454a';
       line(l.x, 0, l.x, l.y - 9, iron); line(l.x, l.y - 9, l.x - l.w, l.y, iron); line(l.x, l.y - 9, l.x + l.w, l.y, iron); box(l.x - l.w - 1, l.y, l.w * 2 + 3, 3, p.base); box(l.x - l.w, l.y, l.w * 2 + 1, 1, '#665a58');
       tallow(this.candles(), p);
@@ -348,6 +365,7 @@ export function createPlaces(kit) {
       const l = this.lamp(); burn([[l.x - l.w + 1, l.y, 5], [l.x - 1, l.y, 4], [l.x + l.w - 2, l.y, 5]], t, true);
       burn(this.candles(), t);
     },
+    lamps() { const l = this.lamp(); candlelight(this.candles()); light.lamp(l.x, l.y - 6, 46, .5); },
   };
 
   /* ---------- Osario: galería de cráneos bajo tierra ---------- */
@@ -419,6 +437,7 @@ export function createPlaces(kit) {
       burn(this.candles(), t);
       for (let b = 0; b < 4; b++) for (let x = 0; x < W; x += 3) { const q = noise((x + t * (.3 + b * .14) * (b % 2 ? -1 : 1)) / 21, b * 7, 15); if (q > .44) { const h = Math.round((q - .44) * 15); dot(x, gy + 5 + b * 7 - h / 2, `rgba(130,140,160,${.05 + (q - .44) * .18})`, 3, h); } }
     },
+    lamps() { candlelight(this.candles()); for (const [x, y] of this.chains()) light.lamp(x, y + 4, 36, .6); },
   };
 
   /* ---------- Mago: cripta inundada, donde crecen cristales ---------- */
@@ -446,12 +465,14 @@ export function createPlaces(kit) {
     },
     clusters() { const { W } = size(), { gy, fx, fy } = g; return [[W * .045, gy + 13, 46], [W * .955, gy + 12, 56], [W * .245, gy + 2, 17], [W * .74, gy + 4, 25], [fx + 58, fy + 8, 13]].map(q => q.map(Math.round)); },
     shard(p, x, foot, h, w, lean) {
+      if (!(lean > .02 || lean < 0)) light.caster(x, foot, w * 2, h);
       for (let j = 0; j < h; j++) { const half = w * Math.min(1, (h - j) / (w * 1.5)); for (let i = -Math.ceil(half); i <= half; i++) { const face = i < -half * .25 ? .78 : i < half * .4 ? .5 : .2; put(x + i + lean * j, foot - j, Math.abs(i) > half - 1 ? (i < 0 ? p.crystal[3] : p.crystal[0]) : tone(p.crystal, clamp(face - .2 + j / h * .22 + (noise(i / 3, j / 7, x) - .5) * .2, 0, 1), i, j, .35)); } }
     },
     paint(p) {
       const { W } = size(), { gy, fx, fy } = g, wy = this.water();
       for (let y = 0; y < wy; y++) for (let x = 0; x < W; x++) put(x, y, this.view(p, x, y));
       // Ahogado hasta la cintura: un gigante de piedra
+      light.on(light.FAR);
       const sx = Math.round(W * .62), tall = Math.round(wy * .74); cathedral.mourner(sx, wy + Math.round(tall * .3), tall, { stone: p.mist.map((c, i) => blend(c, p.stone[Math.max(0, i - 1)], .55)) }, true);
       for (let y = wy; y < gy + 9; y++) for (let x = 0; x < W; x++) { // el agua lo repite todo, más oscuro y roto
         const d = y - wy, rip = Math.round((noise(x / 9, y * .9, 6) - .5) * (2 + d * .35)), body = Math.abs(x + rip - sx) < tall * .2 && d < tall * .4;
@@ -475,6 +496,8 @@ export function createPlaces(kit) {
       for (let b = 0; b < 2; b++) for (let x = 0; x < W; x += 3) { const q = noise((x + t * (.2 + b * .1)) / 26, b * 7, 15); if (q > .45) dot(x, wy - 4 + b * 9, `rgba(150,190,190,${(q - .45) * .22})`, 3, 4); }
       const eye = .5 + Math.sin(t * .04) * .5; glow(c + 2, wy * .4, 14, '130,230,220', .012 * eye);
     },
+    // Los cristales laten al mismo paso que su resplandor
+    lamps() { this.clusters().forEach(([x, foot, h], i) => light.lamp(x, foot - h * .3, 18 + h * .9, .6, t => .55 + Math.round((.5 + Math.sin(t * .08 + i * 1.9) * .5) * 4) / 4 * .45)); },
   };
 
   /* ---------- Rey: salón del trono abierto al mar, con su flota hundida ---------- */
@@ -501,10 +524,12 @@ export function createPlaces(kit) {
     },
     paint(p) {
       const { W } = size(), { hy, gy, sunX, fx, fy } = g;
+      light.on(light.FAR);
       sky(p);
       for (let y = hy + 3; y < gy + 8; y++) for (let x = 0; x < W; x++) { const f = (y - hy) / (gy - hy), path = Math.max(0, 1 - Math.abs(x - sunX) / (6 + f * 22)); put(x, y, tone(p.sea, clamp(.42 - f * .34 + path * .62 + (noise(x / (7 + f * 10), y * .85, 7) - .5) * .5, 0, 1), x, y, .4)); }
       const ship = clamp(W / 380, .75, 1.1); this.wreck(p, Math.round(W * .49), hy + 8, .62 * ship, .1); this.wreck(p, Math.round(W * .7), hy + 16, 1.15 * ship, -.28);
       for (const [x, y, rx, ry] of [[W * .4, hy + 14, 12, 6], [W * .76, hy + 20, 14, 7]]) rock({ rock: ['#120f16', '#1e1820', '#30262a', '#6a4a3a'] }, Math.round(x), Math.round(y), rx, ry);
+      light.on(light.WALL);
       stonework(p, (x, y) => this.broken(x, y) && y < gy + 6, { base: .08, fire: .5, edge: (x, y) => !this.broken(x, y - 2) });
       // Pretil roto por el que se asoma al mar
       for (let x = 0; x < W; x++) if (hash(Math.floor(x / 23), 2, 3) > .22 || this.broken(x, gy - 20)) { const h = 7 + noise(x / 3, 1, 8) * 2; for (let y = gy - h; y < gy + 6; y++) put(x, y, tone(p.stone, clamp(y < gy - h + 2 ? .68 : .2 + firelight(x, y) * .4 + (noise(x / 3, y / 2, 4) - .5) * .2 - (x % 9 === 0 ? .15 : 0), 0, 1), x, y, .3)); }
@@ -515,7 +540,9 @@ export function createPlaces(kit) {
       slabs(p);
       // Alfombra real, desgarrada, hasta el trono
       const q = this.throne();
+      light.on(light.FLOOR);
       for (let i = 0; i <= 200; i++) { const k = i / 200, X = fx + 20 + (q.x - fx - 20) * k, Y = fy + 11 + (q.y + 7 - fy - 11) * k, h = 9 - k * 3; for (let j = -h; j <= h; j++) if (fbm(X / 5, (Y + j) / 3, 45) < .6) put(X + j * .7, Y + j, tone(Math.abs(j) > h - 2 ? ['#2c1c12', '#5a3c1e', '#8e6530', '#b98434'] : ['#1c0a0e', '#380f16', '#5a1a1e', '#82302a'], clamp(.12 + firelight(X, Y, .4) * .9 + (noise(X / 3, Y / 2, 4) - .5) * .2, 0, 1), X, Y + j, .4)); }
+      light.on(light.PROP);
       for (let i = 0; i < 3; i++) cathedral.plinth(q.x - 17 - i * 4, 35 + i * 8, q.y - 4 + i * 4, 4, p, .72);
       // Trono vacío de respaldo alto y redondeado
       const th = Math.round(clamp(hy * .72, 40, 58)), foot = q.y - 4;
@@ -536,6 +563,7 @@ export function createPlaces(kit) {
       burn(this.candles(), t);
       for (let i = 0; i < W * H / 1100; i++) { const x = (hash(i, 1, 70) * W + t * (.35 + i % 3 * .16) + Math.sin(t * .05 + i) * 6) % W, y = (hash(i, 2, 70) * H + H * 9 - t * (i % 7 ? -.24 : .3)) % H; dot(x, y, i % 7 ? ['#5c4a44', '#80685a', '#3e3236'][i % 3] : '#e0863a'); }
     },
+    lamps() { candlelight(this.candles()); },
   };
 
   /* ---------- Llama: procesión de velas al anochecer, camino de una ermita andina ---------- */
@@ -559,6 +587,7 @@ export function createPlaces(kit) {
     line() { const { W } = size(), { hy, gy } = g; return { x0: Math.round(W * .06), y0: Math.round(hy * .42), x1: Math.round(W * .955), y1: Math.round(hy * .5), foot: gy + 13 }; },
     paint(p) {
       const { W } = size(), { hy, gy, fx, fy } = g;
+      light.on(light.FAR);
       sky(p);
       const peaks = this.peaks();
       for (let x = 0; x < W; x++) {
@@ -583,10 +612,12 @@ export function createPlaces(kit) {
       for (const [i, y] of [[-4, .66], [2, .66], [-1, .9]]) box(mx + i, cy - bh * y, 4, 7 * s, '#15131f');
       ground(p);
       // Muro inca de piedras encajadas
+      light.on(light.WALL);
       for (let x = 0; x < W * .31; x++) for (let y = Math.floor(this.wallTop(x)); y < gy + 8; y++) {
         const row = Math.floor((gy + 8 - y + Math.sin(x / 9) * 1.5) / 8), c = x + row * 7 + Math.sin(row * 3) * 4, col = Math.floor(c / 12), fx2 = ((c % 12) + 12) % 12, fy2 = ((gy + 8 - y + Math.sin(x / 9) * 1.5) % 8 + 8) % 8, joint = fx2 < 1 || fy2 < 1;
         put(x, y, tone(p.stone, clamp(joint ? .04 : .3 + hash(col, row, 5) * .16 + (fy2 > 6 ? .18 : 0) + firelight(x, y) * .4 + (noise(x / 3, y / 3, 6) - .5) * .25, 0, 1), x, y, .3));
       }
+      light.on(light.PROP);
       for (let i = 0; i < 11; i++) { const x = Math.round(W * hash(i, 1, 44)), y = Math.round(gy + 9 + hash(i, 2, 44) * 14); if (Math.abs(x - fx + 22) < 66) continue; for (let k = -5; k <= 5; k++) line(x + k * .4, y, x + k * 1.3, y - 10 + Math.abs(k), p.grass[k % 2 ? 3 : 2]); }
       const ax = Math.round(fx + 66); [[9, 5], [7, 4], [5, 4], [3, 3]].reduce((y, [rx, ry]) => { rock(p, ax, y, rx, ry); return y - ry; }, Math.round(fy + 3));
       const l = this.line(); for (const [x, y] of [[l.x0, l.y0], [l.x1, l.y1]]) framed(x - 1, y - 2, 2, l.foot - y + 2, p.bark[2], p.bark[0]);
@@ -607,6 +638,7 @@ export function createPlaces(kit) {
       burn(this.candles(), t);
       for (let i = 0; i < 14; i++) { const life = (t * (.2 + i % 3 * .08) + i * 17) % 100; dot(hash(i, 3, 22) * W + Math.sin(life * .07 + i) * 8, g.gy + 14 - life, `rgba(255,205,120,${Math.sin(life / 100 * Math.PI) * .55})`); }
     },
+    lamps() { candlelight(this.candles()); },
   };
 
   return { lector: scriptorium, caballero: cathedral, esqueleto: ossuary, mago: crypt, rey: hall, llama: procession };

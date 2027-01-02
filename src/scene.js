@@ -1,5 +1,6 @@
 import { createReader, TICK } from './reader.js';
 import { createPlaces } from './places.js';
+import { createLight } from './light.js';
 
 /* Escenario pixel art: el fondo y la hoguera se dibujan aquí, por código, y stage.js los pone en pantalla
    con Phaser junto al personaje. Mientras Phaser carga, o si no puede, se ve directamente este lienzo.
@@ -56,6 +57,8 @@ export const Scene = (() => {
   const rgb = {};
   const parse = c => rgb[c] ||= [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
 
+  const light = createLight({ dither, hash });
+
   let element, canvas, ctx, back, image, W = 0, H = 0, scale = 1, g = {};
   let name = NAMES[0], seed = 1, timer = null, t = 1;
   const still = matchMedia('(prefers-reduced-motion: reduce)');
@@ -63,12 +66,16 @@ export const Scene = (() => {
   function put(x, y, color) {
     x = Math.round(x); y = Math.round(y);
     if (x < 0 || y < 0 || x >= W || y >= H) return;
+    light.pixel(y * W + x, color);
     const c = parse(color), i = (y * W + x) * 4, d = image.data;
     d[i] = c[0]; d[i + 1] = c[1]; d[i + 2] = c[2]; d[i + 3] = 255;
   }
   // Escoge un tono de la rampa; v entre 0 y 1, con tramado en las transiciones.
-  const tone = (ramp, v, x, y, soft = 1) =>
-    ramp[clamp(Math.floor(v * (ramp.length - 1) + .5 + (dither(x, y) - .5) * soft), 0, ramp.length - 1)];
+  const tone = (ramp, v, x, y, soft = 1) => {
+    const color = ramp[clamp(Math.floor(v * (ramp.length - 1) + .5 + (dither(x, y) - .5) * soft), 0, ramp.length - 1)];
+    light.note(ramp, v, soft, color);
+    return color;
+  };
 
   /* ---------- Piezas del paisaje ---------- */
   function sky(p) {
@@ -131,16 +138,17 @@ export const Scene = (() => {
   }
 
   function ground(p) {
+    light.on(light.FLOOR);
     const { gy, fx, fy } = g, rx = Math.min(W * .42, 118), ry = (H - gy) * .52;
     for (let x = 0; x < W; x++) {
       const top = gy + (noise(x / 9, 0, seed + 40) - .5) * 5;
       for (let y = Math.floor(top); y < H; y++) {
         const d = Math.hypot((x - fx + 14) / rx, (y - fy) / ry) + (fbm(x / 13, y / 4, seed + 41) - .5) * .5;
-        const light = 1 - Math.hypot((x - fx) / (rx * 1.25), (y - fy) / (ry * 1.5));
+        const near = 1 - Math.hypot((x - fx) / (rx * 1.25), (y - fy) / (ry * 1.5));
         const fade = (y - gy) / (H - gy);
         let color;
-        if (d < 1) color = tone(p.dirt, clamp(light * .95 + (noise(x / 7, y / 1.3, seed + 42) - .5) * .5, 0, 1), x, y, .5);
-        else color = tone(p.grass, clamp(.12 + light * .55 + (fbm(x / 3, y / 2, seed + 43) - .5) * .8, 0, 1), x, y, .7);
+        if (d < 1) color = tone(p.dirt, clamp(near * .95 + (noise(x / 7, y / 1.3, seed + 42) - .5) * .5, 0, 1), x, y, .5);
+        else color = tone(p.grass, clamp(.12 + near * .55 + (fbm(x / 3, y / 2, seed + 43) - .5) * .8, 0, 1), x, y, .7);
         if (dither(x, y) < (fade - .72) * 3.4) color = p.base;
         put(x, y, color);
       }
@@ -149,13 +157,15 @@ export const Scene = (() => {
     for (let i = 0; i < W * 1.7; i++) {
       const x = Math.floor(hash(i, 1, seed + 50) * W), y = gy + Math.pow(hash(i, 2, seed + 50), 1.4) * (H - gy) * .85;
       if (Math.hypot((x - fx + 14) / rx, (y - fy) / ry) < 1.02) continue;
-      const light = 1 - Math.abs(x - fx) / (W * .55), h = 2 + Math.floor(hash(i, 3) * 4), lean = hash(i, 4) > .5 ? 1 : -1;
-      for (let j = 0; j < h; j++) put(x + (j > 2 ? lean : 0), y - j, p.grass[clamp(Math.floor(light * 2 + hash(i, 5) * 1.6 + j * .25), 0, 3)]);
+      const near = 1 - Math.abs(x - fx) / (W * .55), h = 2 + Math.floor(hash(i, 3) * 4), lean = hash(i, 4) > .5 ? 1 : -1;
+      for (let j = 0; j < h; j++) put(x + (j > 2 ? lean : 0), y - j, p.grass[clamp(Math.floor(near * 2 + hash(i, 5) * 1.6 + j * .25), 0, 3)]);
     }
+    light.on(light.PROP);
   }
 
   function rock(p, cx, cy, rx, ry) {
     const toFire = cx < g.fx ? 1 : -1;
+    light.caster(cx, cy, rx, ry);
     for (let y = -ry; y <= 1; y++) for (let x = -rx; x <= rx; x++) {
       const d = Math.pow(Math.abs(x) / rx, 2.4) + Math.pow(Math.abs(y) / ry, 2.2) + (noise((x + cx) / 4, y / 4, seed + 60) - .5) * .3;
       if (d > 1) continue;
@@ -202,10 +212,14 @@ export const Scene = (() => {
     g.fx = Math.round(W / 2 + 17);
     g.fy = Math.round(g.gy + (H - g.gy) * .42);
 
+    // No reciben luz el cielo ni lo que se ve a lo lejos
+    light.begin(W, H, g, p, [p.sky, p.cloud, p.mountain, p.hill, p.mist, p.sea, p.snow, p.crystal, ...Object.values(PALETTES).flatMap(m => [m.sky, m.mountain])]);
     place.paint(p);
+    place.lamps();
+    light.on(light.FAR);
     campfire(p);
-    back.width = W; back.height = H;
-    back.getContext('2d').putImageData(image, 0, 0);
+    light.end(image);
+    back = image;
     // Las piedras de delante van en su propia capa, por encima del fuego.
     image = ctx.createImageData(W, H);
     frontStones(p);
@@ -237,27 +251,20 @@ export const Scene = (() => {
     }
   }
 
-  const places = createPlaces({ put, dot, tone, noise, fbm, hash, dither, clamp, smooth, foliage, rock, hill, sky, mountains, ground, g, size: () => ({ W, H, seed }), mood: () => PALETTES[name] });
+  const places = createPlaces({ put, dot, tone, noise, fbm, hash, dither, clamp, smooth, foliage, rock, hill, sky, mountains, ground, light, g, size: () => ({ W, H, seed }), mood: () => PALETTES[name] });
   let place = places.lector; // cada personaje tiene el suyo
   let who = 'lector', reader = null, stage = null; // los dos últimos llegan con Phaser
 
   function draw() {
     const p = place.palette, { fx, fy } = g;
-    ctx.drawImage(back, 0, 0);
+    const frame = reader?.frame(t), x = fx - 58, foot = fy + 7;
+    light.shade(back, t, reader ? reader.boost(t) : 0, stage?.shape(frame, x, foot));
+    ctx.putImageData(back, 0, 0);
     place.live(p, t);
-    // La luz del fuego tiembla sobre el suelo
-    const pulse = Math.sin(t * .7) + Math.sin(t * 1.9) * .5;
-    [[52, 10], [34, 7]].forEach(([rx, ry]) => {
-      ctx.fillStyle = `rgba(255,170,70,${.07 + pulse * .015})`;
-      for (let y = -ry; y <= ry; y++) {
-        const w = Math.round((rx + pulse * 2) * Math.sqrt(1 - (y * y) / (ry * ry)));
-        ctx.fillRect(fx - w, fy + 3 + y, w * 2, 1);
-      }
-    });
     flames();
     ctx.drawImage(g.front, 0, 0);
 
-    stage?.draw(reader.frame(t), fx - 58, fy + 7);
+    stage?.draw(frame, x, foot);
   }
 
   return {
@@ -278,7 +285,6 @@ export const Scene = (() => {
       element = container;
       canvas = document.createElement('canvas');
       ctx = canvas.getContext('2d');
-      back = document.createElement('canvas');
       element.append(canvas);
       timer ||= setInterval(() => { if (W && !document.hidden && !still.matches && !element.hidden) { t++; reader?.tick(t); draw(); } }, TICK);
     },
@@ -286,7 +292,7 @@ export const Scene = (() => {
     async start() {
       const { createStage } = await import('./stage.js');
       const next = createStage({
-        parent: element, source: canvas, zoom: scale,
+        parent: element, source: canvas, zoom: scale, onSheet: () => draw(),
         onReady(registry) {
           reader = createReader(registry);
           reader.character(who);

@@ -6,8 +6,9 @@ import * as Phaser from 'phaser';
 const FOLDER = 'sprites/';
 
 // source: lienzo de scene.js · onReady recibe el registro cuando todo está listo para dibujar
-export function createStage({ parent, source, zoom, onReady }) {
+export function createStage({ parent, source, zoom, onReady, onSheet }) {
   let scene, texture, background, sprite, registry, wanted = '', last = null;
+  const shapes = new Map(); // silueta de cada cuadro, para la sombra
 
   function dress() {
     const { origen } = registry.personajes[wanted];
@@ -47,6 +48,21 @@ export function createStage({ parent, source, zoom, onReady }) {
 
   return {
     draw,
+    // Silueta del personaje en ese cuadro (1 donde hay dibujo) y dónde cae; null mientras su hoja no ha llegado
+    shape(frame, x, foot) {
+      if (sprite.texture.key !== wanted) return null;
+      const key = wanted + frame;
+      if (!shapes.has(key)) {
+        const { cutX, cutY, cutWidth: w, cutHeight: h } = sprite.texture.get(frame), c = document.createElement('canvas');
+        c.width = w; c.height = h;
+        const pen = c.getContext('2d', { willReadFrequently: true });
+        pen.drawImage(sprite.texture.getSourceImage(), cutX, cutY, w, h, 0, 0, w, h);
+        const { data } = pen.getImageData(0, 0, w, h);
+        shapes.set(key, { w, h, data: Uint8Array.from({ length: w * h }, (_, i) => data[i * 4 + 3] > 127 ? 1 : 0) });
+      }
+      const { origen } = registry.personajes[wanted];
+      return { ...shapes.get(key), x: x - origen.x, y: foot - origen.y };
+    },
     // Cada hoja se carga la primera vez que hace falta; mientras llega, el personaje no se ve.
     character(name) {
       wanted = name;
@@ -57,7 +73,7 @@ export function createStage({ parent, source, zoom, onReady }) {
       scene.load.once('filecomplete-spritesheet-' + name, () => {
         if (wanted !== name) return;
         dress();
-        if (last) draw(...last); // con movimiento reducido no habrá otro paso que lo enseñe
+        if (last) onSheet(); // con movimiento reducido no habrá otro paso que lo enseñe, ni a él ni a su sombra
       });
       scene.load.start();
     },
